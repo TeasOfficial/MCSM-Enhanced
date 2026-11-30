@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CardPanel from "@/components/CardPanel.vue";
 import IconBtn from "@/components/IconBtn.vue";
 import NodeSimpleChart from "@/components/NodeSimpleChart.vue";
 import { GLOBAL_INSTANCE_UUID } from "@/config/const";
@@ -20,8 +19,6 @@ import { hasVersionUpdate } from "@/tools/version";
 import type { LayoutCard } from "@/types";
 import {
   BlockOutlined,
-  CheckCircleOutlined,
-  CloudServerOutlined,
   CloudUploadOutlined,
   CodeOutlined,
   FolderOpenOutlined,
@@ -30,7 +27,7 @@ import {
   SettingOutlined
 } from "@ant-design/icons-vue";
 import { message, Modal } from "ant-design-vue";
-import { computed, defineProps, onMounted, ref, watch, type FunctionalComponent } from "vue";
+import { computed, onMounted, ref, watch, type FunctionalComponent } from "vue";
 import NodeDetailDialog from "./NodeDetailDialog.vue";
 
 const nodeDetailDialog = ref<InstanceType<typeof NodeDetailDialog>>();
@@ -87,8 +84,6 @@ const triggerDaemonUpdate = (uuid: string) => {
         const { execute } = upgradeDaemon();
         const res = await execute({ params: { uuid } });
         if (res.value?.started) {
-          // Update files are applied on disk; ask the operator to restart the
-          // daemon manually for the new version to take effect.
           Modal.success({
             content: t("TXT_CODE_AUTOUPDATE_DAEMON_STARTED", { v: res.value?.onlineVersion })
           });
@@ -104,22 +99,16 @@ const triggerDaemonUpdate = (uuid: string) => {
 
 const { toPage } = useAppRouters();
 
-// Upgrade availability of this daemon according to the update manifest
-// (updateSourceUrl). Drives the yellow "Update Daemon" button + its tooltip.
 const daemonUpgradeInfo = ref<IUpgradeInfo>();
 
 const daemonUpdateAvailable = computed(() =>
   Boolean(remoteNode.value?.available && daemonUpgradeInfo.value?.updateAvailable)
 );
 
-// Release notes of the online version, matched against the current panel
-// language (falls back to English when that locale is missing).
 const daemonUpdateNotes = computed(() =>
   pickLocalizedNotes(daemonUpgradeInfo.value?.onlineNotes, getCurrentLang())
 );
 
-// Tooltip shown on the top-right "Update Daemon" button when a newer version is
-// available: the online version number followed by its release notes.
 const daemonUpdateTip = computed(() => {
   if (!daemonUpdateAvailable.value) return undefined;
   const tip = t("TXT_CODE_AUTOUPDATE_DAEMON_UPDATE_TIP", {
@@ -139,40 +128,25 @@ const refreshDaemonUpgradeInfo = async () => {
   }
 };
 
-const detailList = (node: ComputedNodeInfo) => [
-  {
-    title: t("TXT_CODE_f52079a0"),
-    value: `${node.ip}:${node.port}`
-  },
-  {
-    title: t("TXT_CODE_7c0b7608"),
-    value: node.available ? t("TXT_CODE_823bfe63") : t("TXT_CODE_66ce073e"),
-    warn: node.available === false,
-    success: node.available === true,
-    warnText: t("TXT_CODE_1c2efd38")
-  },
-  {
-    title: t("TXT_CODE_3d602459"),
-    value: node.instanceStatus
-  },
+const isVersionMismatch = (node: ComputedNodeInfo) =>
+  hasVersionUpdate(specifiedDaemonVersion.value, node.version) && node.available;
 
-  {
-    title: t("TXT_CODE_3d0885c0"),
-    value: node.platformText
-  },
-  {
-    title: t("TXT_CODE_81634069"),
-    value: node.version,
-    success: !hasVersionUpdate(specifiedDaemonVersion.value, node.version),
-    warn: hasVersionUpdate(specifiedDaemonVersion.value, node.version) && node.available,
-    warnText: t("TXT_CODE_e520908a")
-  },
-  {
-    title: "Daemon ID",
-    value: node.uuid,
-    onlyCopy: true
+const copyDaemonId = async (uuid?: string) => {
+  if (!uuid) return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(uuid);
+    }
+    message.success(t("TXT_CODE_b884b44"));
+  } catch {
+    reportErrorMsg("Copy failed");
   }
-];
+};
+
+const shortUuid = (uuid?: string) => {
+  if (!uuid) return "--";
+  return uuid.length > 10 ? `${uuid.slice(0, 8)}…` : uuid;
+};
 
 interface NodeOperation {
   title: string;
@@ -239,8 +213,6 @@ const nodeOperations = computed(() =>
         triggerDaemonUpdate(item.uuid);
       },
       condition: () => remoteNode.value!.available,
-      // Yellow icon + version/notes tooltip when the manifest advertises a
-      // newer daemon version.
       warning: daemonUpdateAvailable.value,
       tooltip: daemonUpdateTip.value
     },
@@ -266,9 +238,6 @@ onMounted(() => {
   refreshDaemonUpgradeInfo();
 });
 
-// Overview data is polled every few seconds: once the daemon restarts on a new
-// version (after a self-update) the version below changes, so refresh the
-// upgrade info then and the update icon disappears.
 watch(
   () => [remoteNode.value?.version, remoteNode.value?.available] as const,
   () => refreshDaemonUpgradeInfo()
@@ -276,93 +245,274 @@ watch(
 </script>
 
 <template>
-  <div style="height: 100%" class="container">
-    <CardPanel style="height: 100%">
-      <template #title>
-        <div class="flex-center">
-          <span :class="{ 'color-danger': !remoteNode?.available }">
-            <CloudServerOutlined />
-            {{ remoteNode?.remarks || remoteNode?.ip }}
-          </span>
-        </div>
-      </template>
-      <template v-if="remoteNode" #operator>
-        <span
+  <article v-if="remoteNode" class="ag-node-card" :class="{ 'is-offline': !remoteNode.available }">
+    <header class="ag-node-head">
+      <div class="ag-node-title-group">
+        <span class="ag-node-name" :class="{ 'color-danger': !remoteNode.available }">
+          {{ remoteNode.remarks || remoteNode.ip }}
+        </span>
+        <span class="ag-node-status-pill" :class="remoteNode.available ? 'is-online' : 'is-offline'">
+          <i class="ag-node-dot" />
+          {{ remoteNode.available ? t("TXT_CODE_823bfe63") : t("TXT_CODE_66ce073e") }}
+        </span>
+      </div>
+
+      <div class="ag-node-ops">
+        <IconBtn
           v-for="operation in nodeOperations"
           :key="operation.title"
-          size="default"
-          class="mr-2"
-        >
-          <IconBtn
-            :icon="operation.icon"
-            :title="operation.title"
-            :warning="operation.warning"
-            :tooltip="operation.tooltip"
-            @click="remoteNode && operation.click(remoteNode)"
-          ></IconBtn>
-        </span>
-      </template>
-      <template v-if="remoteNode" #body>
-        <a-row :gutter="[24, 0]" class="mt-2">
-          <a-col
-            v-for="detail in detailList(remoteNode)"
-            :key="detail.title + detail.value"
-            :span="6"
-          >
-            <a-typography-paragraph>
-              <div :title="detail.onlyCopy ? detail.value : ''">
-                {{ detail.title }}
-              </div>
-
-              <div v-if="detail.onlyCopy">
-                <a-typography-text :copyable="{ text: detail.value ?? '' }"></a-typography-text>
-              </div>
-              <div v-else style="font-size: 13px">
-                <a-tooltip v-if="detail.warn && detail.value">
-                  <template #title>
-                    {{ detail.warnText }}
-                  </template>
-                  <span class="color-danger"><InfoCircleOutlined /> {{ detail.value }}</span>
-                </a-tooltip>
-                <span v-else-if="detail.success">
-                  <span class="color-success"><CheckCircleOutlined /> {{ detail.value }}</span>
-                </span>
-                <span v-else style="white-space: pre-wrap">{{
-                  String(detail.value ?? "").trim() ? detail.value : "--"
-                }}</span>
-              </div>
-            </a-typography-paragraph>
-          </a-col>
-        </a-row>
-        <NodeSimpleChart
-          class="mt-8"
-          :cpu-usage="remoteNode.cpuInfo ?? ''"
-          :mem-usage="remoteNode.memText ?? ''"
-          :cpu-data="remoteNode.cpuChartData ?? []"
-          :mem-data="remoteNode.memChartData ?? []"
+          :icon="operation.icon"
+          :title="operation.title"
+          :warning="operation.warning"
+          :tooltip="operation.tooltip"
+          @click="remoteNode && operation.click(remoteNode)"
         />
-      </template>
-    </CardPanel>
-  </div>
-  <NodeDetailDialog ref="nodeDetailDialog"></NodeDetailDialog>
+      </div>
+    </header>
+
+    <div class="ag-node-meta-grid">
+      <div class="ag-node-meta">
+        <span class="ag-node-meta-label">{{ t("TXT_CODE_f52079a0") }}</span>
+        <span class="ag-node-meta-val" :title="`${remoteNode.ip}:${remoteNode.port}`">
+          {{ remoteNode.ip }}:{{ remoteNode.port }}
+        </span>
+      </div>
+
+      <div class="ag-node-meta">
+        <span class="ag-node-meta-label">{{ t("TXT_CODE_3d602459") }}</span>
+        <span class="ag-node-meta-val">{{ remoteNode.instanceStatus || "--" }}</span>
+      </div>
+
+      <div class="ag-node-meta">
+        <span class="ag-node-meta-label">{{ t("TXT_CODE_3d0885c0") }}</span>
+        <span class="ag-node-meta-val">{{ remoteNode.platformText || "--" }}</span>
+      </div>
+
+      <div class="ag-node-meta">
+        <span class="ag-node-meta-label">{{ t("TXT_CODE_81634069") }}</span>
+        <span class="ag-node-meta-val">
+          <a-tooltip v-if="isVersionMismatch(remoteNode) && remoteNode.version">
+            <template #title>{{ t("TXT_CODE_e520908a") }}</template>
+            <span class="color-danger ag-version-warn">
+              <InfoCircleOutlined /> {{ remoteNode.version }}
+            </span>
+          </a-tooltip>
+          <span v-else>{{ remoteNode.version || "--" }}</span>
+        </span>
+      </div>
+
+      <div class="ag-node-meta">
+        <span class="ag-node-meta-label">Daemon ID</span>
+        <button
+          type="button"
+          class="ag-id-chip"
+          :title="remoteNode.uuid"
+          @click="copyDaemonId(remoteNode.uuid)"
+        >
+          <span>{{ shortUuid(remoteNode.uuid) }}</span>
+          <svg
+            width="11"
+            height="11"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="ag-node-charts">
+      <NodeSimpleChart
+        :cpu-usage="remoteNode.cpuInfo ?? ''"
+        :mem-usage="remoteNode.memText ?? ''"
+        :cpu-data="remoteNode.cpuChartData ?? []"
+        :mem-data="remoteNode.memChartData ?? []"
+      />
+    </div>
+  </article>
+  <NodeDetailDialog ref="nodeDetailDialog" />
 </template>
 
 <style lang="scss" scoped>
-.search-input {
-  transition: all 0.4s;
-  text-align: center;
-  width: 50%;
-}
+.ag-node-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px 20px;
+  border-radius: var(--radius-surface);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  transition:
+    transform 220ms var(--motion-ease),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 
-@media (max-width: 992px) {
-  .search-input {
-    transition: all 0.4s;
-    text-align: center;
-    width: 100% !important;
+  &:hover {
+    transform: translateY(-4px);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-lift);
+  }
+
+  &.is-offline {
+    border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
   }
 }
 
-.search-input:hover {
-  width: 100%;
+.ag-node-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ag-node-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ag-node-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-node-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 550;
+  flex-shrink: 0;
+
+  &.is-online {
+    background: color-mix(in srgb, var(--ok) 12%, transparent);
+    color: var(--ok);
+  }
+
+  &.is-offline {
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    color: var(--danger);
+  }
+}
+
+.ag-node-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.ag-node-ops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ag-node-meta-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.4fr) repeat(4, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding-top: 2px;
+}
+
+.ag-node-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ag-node-meta-label {
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.ag-node-meta-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-version-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ag-id-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+    background: var(--surface-solid);
+  }
+}
+
+.ag-node-charts {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 680px) {
+  .ag-node-card {
+    padding: 18px;
+  }
+
+  .ag-node-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

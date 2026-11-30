@@ -14,9 +14,6 @@ import MarketCreateMethodStep from "@/widgets/market/MarketCreateMethodStep.vue"
 import AppPackages from "@/widgets/setupApp/AppPackages.vue";
 import CreateInstanceForm from "@/widgets/setupApp/CreateInstanceForm.vue";
 import McPreset from "@/widgets/setupApp/McPreset.vue";
-import { AppstoreAddOutlined, DatabaseOutlined } from "@ant-design/icons-vue";
-import { Divider, Flex } from "ant-design-vue";
-import Link from "ant-design-vue/es/typography/Link";
 import { computed, ref } from "vue";
 
 const props = defineProps<{
@@ -156,70 +153,137 @@ defineExpose({
     :destroy-on-close="true"
     @cancel="cancel"
   >
-    <div style="height: 100%">
-      <div>
-        <div
-          v-if="currentStep === MarketStep.CATEGORY || currentStep === MarketStep.PRESET"
-          class="market-header"
-        >
-          <a-typography-title :level="4" style="margin-bottom: 8px">
-            <DatabaseOutlined />
-            {{ t("TXT_CODE_88249aee") }}
-          </a-typography-title>
-          <a-typography-paragraph>
-            <Flex justify="space-between" align="flex-start">
-              <p style="opacity: 0.6">
-                <span>{{ t("TXT_CODE_c9ce7427") }}</span>
-              </p>
-              <p style="opacity: 0.6">
-                <Link target="_blank" data-testid="market-editor-link" @click="openEditor">
-                  {{ t("TXT_CODE_85c10fde") }}
-                </Link>
-                <Divider type="vertical" />
-                <Link href="https://github.com/MCSManager/Script/issues/77" target="_blank">
-                  {{ t("TXT_CODE_709c2db4") }}
-                </Link>
-              </p>
-            </Flex>
-          </a-typography-paragraph>
+    <div class="ag-market-modal">
+      <div
+        v-if="currentStep === MarketStep.CATEGORY || currentStep === MarketStep.PRESET"
+        class="ag-market-header"
+      >
+        <div class="ag-market-header-lead">
+          <h2 class="ag-market-title">{{ t("TXT_CODE_88249aee") }}</h2>
+          <p class="ag-market-sub">{{ t("TXT_CODE_c9ce7427") }}</p>
         </div>
-        <AppPackages
-          v-if="currentStep === MarketStep.CATEGORY"
-          :fixed-categories="[anyConsoleCategory]"
-          @handle-select-category="handleSelectCategory"
-          @handle-select-template="() => {}"
-          @handle-back-to-category="() => {}"
-        />
-        <MarketCreateMethodStep
-          v-else-if="currentStep === MarketStep.METHOD"
-          :category-title="selectedCategory?.title"
-          :console-mode="isAnyConsoleCategory(selectedCategory)"
-          @back="backToCategory"
-          @select="handleSelectMethod"
-        />
-        <McPreset
-          v-else-if="currentStep === MarketStep.PRESET && selectedCategory"
-          :card="marketCard"
-          :initial-category="selectedCategory"
-          :initial-node="selectedNode"
-          @back="backToMethod"
-          @install-started="cancel"
-        />
-        <div v-else-if="currentStep === MarketStep.MANUAL && selectedMethod">
-          <a-typography-title :level="4" style="margin-bottom: 8px">
-            <AppstoreAddOutlined />
-            {{ t("TXT_CODE_9b99b72e") }}
-          </a-typography-title>
+        <div class="ag-market-header-links">
+          <button
+            type="button"
+            class="ag-market-link-pill"
+            data-testid="market-editor-link"
+            @click="openEditor"
+          >
+            {{ t("TXT_CODE_85c10fde") }}
+          </button>
+          <a
+            class="ag-market-link-pill"
+            href="https://github.com/MCSManager/Script/issues/77"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ t("TXT_CODE_709c2db4") }}
+          </a>
+        </div>
+      </div>
 
-          <CreateInstanceForm
-            :create-method="selectedMethod"
-            :daemon-id="selectedDaemonId"
-            :app-type="selectedCategory?.gameType"
-            @back="backToMethod"
-            @next-step="handleManualCreated"
-          />
+      <AppPackages
+        v-if="currentStep === MarketStep.CATEGORY"
+        :fixed-categories="[anyConsoleCategory]"
+        @handle-select-category="handleSelectCategory"
+        @handle-select-template="() => {}"
+        @handle-back-to-category="() => {}"
+      />
+      <MarketCreateMethodStep
+        v-else-if="currentStep === MarketStep.METHOD"
+        :category-title="selectedCategory?.title"
+        :console-mode="isAnyConsoleCategory(selectedCategory)"
+        @back="backToCategory"
+        @select="handleSelectMethod"
+      />
+      <McPreset
+        v-else-if="currentStep === MarketStep.PRESET && selectedCategory"
+        :card="marketCard"
+        :initial-category="selectedCategory"
+        :initial-node="selectedNode"
+        @back="backToMethod"
+        @install-started="cancel"
+      />
+      <div v-else-if="currentStep === MarketStep.MANUAL && selectedMethod">
+        <div class="ag-market-header">
+          <div class="ag-market-header-lead">
+            <h2 class="ag-market-title">{{ t("TXT_CODE_9b99b72e") }}</h2>
+          </div>
         </div>
+
+        <CreateInstanceForm
+          :create-method="selectedMethod"
+          :daemon-id="selectedDaemonId"
+          :app-type="selectedCategory?.gameType"
+          @back="backToMethod"
+          @next-step="handleManualCreated"
+        />
       </div>
     </div>
   </a-modal>
 </template>
+
+<style lang="scss" scoped>
+.ag-market-modal {
+  padding: 2px 2px 4px;
+}
+
+.ag-market-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-right: 36px;
+}
+
+.ag-market-header-lead {
+  min-width: 0;
+}
+
+.ag-market-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.ag-market-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.ag-market-header-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ag-market-link-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+    background: var(--surface-solid);
+  }
+}
+</style>

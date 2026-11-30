@@ -5,7 +5,7 @@ import { useXhrPollError } from "@/hooks/useXhrPollError";
 import { t } from "@/lang/i18n";
 import { getInstanceOutputLog } from "@/services/apis/instance";
 import { useLayoutContainerStore } from "@/stores/useLayoutContainerStore";
-import { CodeOutlined, DeleteOutlined, LoadingOutlined, SendOutlined } from "@ant-design/icons-vue";
+import { DeleteOutlined, LoadingOutlined } from "@ant-design/icons-vue";
 import { Terminal } from "@xterm/xterm";
 import { message } from "ant-design-vue";
 import { onMounted, ref } from "vue";
@@ -126,70 +126,81 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- Terminal Page View -->
+  <!-- Weightless Obsidian Console Shell -->
   <div class="console-wrapper">
     <div v-if="!isConnect" class="terminal-loading">
-      <LoadingOutlined style="font-size: 72px; color: white" />
+      <LoadingOutlined style="font-size: 48px; color: rgba(255, 255, 255, 0.72)" />
     </div>
-    <div class="terminal-button-group position-absolute-right position-absolute-top">
-      <ul>
-        <li @click="clearTerminal()">
-          <a-tooltip placement="top">
-            <template #title>
-              <span>{{ t("TXT_CODE_b1e2e1b4") }}</span>
-            </template>
+
+    <div class="ag-console-shell">
+      <div class="ag-console-chrome">
+        <div class="ag-console-chrome-left">
+          <span class="ag-conn-dot" :class="{ connected: isConnect }" />
+          <span class="ag-chrome-label">CONSOLE</span>
+        </div>
+
+        <a-tooltip placement="top">
+          <template #title>
+            <span>{{ t("TXT_CODE_b1e2e1b4") }}</span>
+          </template>
+          <button type="button" class="ag-chrome-btn" @click="clearTerminal()">
             <delete-outlined />
-          </a-tooltip>
-        </li>
-      </ul>
-    </div>
-    <div class="terminal-wrapper global-card-container-shadow position-relative">
-      <div class="terminal-container">
-        <div
-          v-if="!containerState.isDesignMode"
-          :id="terminalDomId"
-          :style="{ height: props.height }"
-        ></div>
-        <div v-else :style="{ height: props.height }">
-          <p class="terminal-design-tip">{{ $t("TXT_CODE_7ac6f85c") }}</p>
+            <span>{{ t("TXT_CODE_b1e2e1b4") }}</span>
+          </button>
+        </a-tooltip>
+      </div>
+
+      <div class="terminal-wrapper">
+        <div class="terminal-container">
+          <div
+            v-if="!containerState.isDesignMode"
+            :id="terminalDomId"
+            :style="{ height: props.height }"
+          ></div>
+          <div v-else :style="{ height: props.height }">
+            <p class="terminal-design-tip">{{ $t("TXT_CODE_7ac6f85c") }}</p>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="command-input">
-      <div v-show="focusHistoryList" class="history">
-        <li v-for="(item, key) in history" :key="item">
-          <a-tag
-            :color="key !== selectLocation ? 'blue' : undefined"
-            :class="{ 'history-tag-selected': key === selectLocation }"
-            @click="handleClickHistoryItem(item)"
-          >
-            {{ item.length > 14 ? item.slice(0, 14) + "..." : item }}
-          </a-tag>
-        </li>
-      </div>
-      <a-row :gutter="[12, 12]">
-        <a-col :xs="24" :sm="20" :md="22">
-          <a-input
+
+      <div class="command-input">
+        <div v-show="focusHistoryList" class="history">
+          <li v-for="(item, key) in history" :key="item">
+            <button
+              type="button"
+              class="ag-history-chip"
+              :class="{ 'history-tag-selected': key === selectLocation }"
+              @click="handleClickHistoryItem(item)"
+            >
+              {{ item.length > 22 ? item.slice(0, 22) + "…" : item }}
+            </button>
+          </li>
+        </div>
+
+        <div class="ag-cmd-dock">
+          <span class="ag-cmd-prompt">$</span>
+          <input
             ref="inputRef"
-            v-model:value="commandInputValue"
+            v-model="commandInputValue"
+            type="text"
+            class="ag-cmd-field"
             :placeholder="t('TXT_CODE_555e2c1b')"
             autofocus
             :disabled="containerState.isDesignMode || !isConnect"
-            @press-enter="handleSendCommand"
+            @keyup.enter="handleSendCommand"
             @keydown="handleHistorySelect"
+          />
+          <button
+            type="button"
+            class="ag-cmd-send"
+            :disabled="containerState.isDesignMode || !isConnect"
+            @click="handleSendCommand"
           >
-            <template #prefix>
-              <CodeOutlined style="font-size: 18px" />
-            </template>
-          </a-input>
-        </a-col>
-        <a-col :xs="24" :sm="4" :md="2">
-          <a-button block @click="handleSendCommand">
-            {{ t("TXT_CODE_c60e4ac2") }}
-            <SendOutlined />
-          </a-button>
-        </a-col>
-      </a-row>
+            <span>{{ t("TXT_CODE_c60e4ac2") }}</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Error Dialog -->
@@ -200,7 +211,7 @@ onMounted(async () => {
           {{ $t("TXT_CODE_812a629e") + socketAddress }}
         </a-typography-paragraph>
         <div>
-          <img :src="connectErrorImage" style="width: 100%; height: 110px" />
+          <img :src="connectErrorImage" style="width: 100%; height: 110px; object-fit: contain" />
         </div>
         <a-typography-title :level="5">{{ $t("TXT_CODE_9c95b60f") }}</a-typography-title>
         <a-typography-paragraph>
@@ -235,15 +246,9 @@ onMounted(async () => {
         <a-typography-title :level="5">{{ $t("TXT_CODE_f1c96d8a") }}</a-typography-title>
         <a-typography-paragraph>
           <ul>
-            <li>
-              {{ $t("TXT_CODE_ceba9262") }}
-            </li>
-            <li>
-              {{ $t("TXT_CODE_84099e5") }}
-            </li>
-            <li>
-              {{ $t("TXT_CODE_86ff658a") }}
-            </li>
+            <li>{{ $t("TXT_CODE_ceba9262") }}</li>
+            <li>{{ $t("TXT_CODE_84099e5") }}</li>
+            <li>{{ $t("TXT_CODE_86ff658a") }}</li>
           </ul>
           <div class="flex flex-center">
             <a-typography-link @click="refreshPage">
@@ -259,24 +264,23 @@ onMounted(async () => {
 <style lang="scss" scoped>
 .error-card {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: 0;
+  inset: 0;
   z-index: 10;
   border-radius: var(--radius-surface);
-
+  background: rgba(11, 12, 16, 0.55);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
 
   .error-card-container {
     overflow: hidden;
-    max-width: 440px;
-    border: 1px solid var(--border-color) !important;
-    background-color: var(--surface-color);
-    border-radius: var(--radius-surface);
-    padding: 12px;
+    max-width: 460px;
+    border: 1px solid var(--border) !important;
+    background-color: var(--surface-solid);
+    border-radius: var(--radius-panel);
+    padding: 20px 22px;
+    box-shadow: var(--shadow-lift);
   }
 
   @media (max-width: 992px) {
@@ -285,91 +289,115 @@ onMounted(async () => {
     }
   }
 }
+
 .console-wrapper {
   position: relative;
 
   .terminal-loading {
     z-index: 12;
     position: absolute;
-    top: 50%;
+    top: 46%;
     left: 50%;
     transform: translate(-50%, -50%);
   }
 
-  .terminal-button-group {
-    z-index: 11;
-    margin-right: 20px;
-    padding-bottom: 50px;
-    padding-left: 50px;
-    border-radius: 6px;
-    color: #fff;
+  .ag-console-shell {
+    border-radius: var(--radius-surface);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #0f1117;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.24);
+    overflow: hidden;
+  }
+
+  .ag-console-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .ag-console-chrome-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ag-conn-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #fbbf24;
+
+    &.connected {
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+    }
+  }
+
+  .ag-chrome-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(243, 245, 248, 0.56);
+  }
+
+  .ag-chrome-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(243, 245, 248, 0.68);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
 
     &:hover {
-      ul {
-        transition: all 1s;
-        opacity: 0.8;
-      }
-    }
-
-    ul {
-      display: flex;
-      opacity: 0;
-
-      li {
-        cursor: pointer;
-        list-style: none;
-        padding: 5px;
-        margin-left: 5px;
-        border-radius: 6px;
-        font-size: 20px;
-
-        &:hover {
-          background-color: #3e3e3e;
-        }
-      }
+      background: rgba(255, 255, 255, 0.1);
+      color: #f3f5f8;
+      border-color: rgba(255, 255, 255, 0.18);
     }
   }
 
   .terminal-wrapper {
-    border: 1px solid var(--card-border-color);
     position: relative;
     overflow: hidden;
-    height: 100%;
-    background-color: #1e1e1e;
-    padding: 8px;
-    border-radius: 6px;
-    overflow: hidden;
+    background-color: #0f1117;
+    padding: 12px 16px;
     display: flex;
     flex-direction: column;
+
     .terminal-container {
-      // min-width: 1200px;
       height: 100%;
     }
-
-    margin-bottom: 12px;
   }
 
   .command-input {
     position: relative;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.025);
 
     .history {
       display: flex;
-      max-width: 100%;
-      overflow: scroll;
+      gap: 6px;
+      max-width: calc(100% - 24px);
+      overflow-x: auto;
       z-index: 10;
       position: absolute;
-      top: -35px;
-      left: 0;
+      top: -40px;
+      left: 12px;
+      padding: 0;
+      margin: 0;
 
       li {
         list-style: none;
-        span {
-          padding: 3px 20px;
-          max-width: 300px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          cursor: pointer;
-        }
       }
 
       &::-webkit-scrollbar {
@@ -377,16 +405,99 @@ onMounted(async () => {
         height: 0 !important;
       }
     }
+
+    .ag-history-chip {
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(18, 20, 27, 0.92);
+      color: rgba(243, 245, 248, 0.8);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.14s ease;
+
+      &:hover,
+      &.history-tag-selected {
+        background: #f3f5f8;
+        border-color: #f3f5f8;
+        color: #0b0c10;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .ag-cmd-dock {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .ag-cmd-prompt {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 650;
+    color: #34d399;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .ag-cmd-field {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #f3f5f8;
+    font-family:
+      "JetBrains Mono Variable", "JetBrains Mono", "Google Sans Code", "Cascadia Mono", "Consolas",
+      "Google Sans SC", "DengXian", "等线", "Microsoft YaHei", monospace;
+    font-size: 13.5px;
+    line-height: 1.5;
+
+    &::placeholder {
+      color: rgba(243, 245, 248, 0.36);
+      font-family: var(--font-sans);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  .ag-cmd-send {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 15px;
+    border-radius: var(--radius-pill);
+    border: none;
+    background: #f3f5f8;
+    color: #0b0c10;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+
+    &:hover:not(:disabled) {
+      opacity: 0.88;
+      transform: translateY(-1px);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
   }
 
   .terminal-design-tip {
     color: rgba(255, 255, 255, 0.584);
-  }
-
-  .history-tag-selected {
-    border-color: var(--accent-color);
-    background: var(--accent-soft);
-    color: var(--accent-color);
   }
 }
 </style>

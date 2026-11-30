@@ -235,7 +235,6 @@ const statusView = computed<StatusCardView | undefined>(() => {
       <div v-if="statusView" class="status-stat-card__body">
         <div class="status-stat-card__top">
           <span class="status-stat-card__label">
-            <component :is="statusView.icon" />
             {{ card.title }}
           </span>
           <span class="status-stat-card__chip" :class="`is-${statusView.tone}`">
@@ -275,12 +274,14 @@ const statusView = computed<StatusCardView | undefined>(() => {
   border-radius: var(--radius-surface);
   box-shadow: var(--shadow-card);
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    transform 220ms var(--motion-ease),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 
   &:hover {
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-4px);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-lift);
   }
 
   :deep(.card-panel-content) {
@@ -294,7 +295,7 @@ const statusView = computed<StatusCardView | undefined>(() => {
     flex: 1;
     min-width: 0;
     flex-direction: column;
-    padding: 14px 16px 12px;
+    padding: 20px 22px 18px;
   }
 
   &__top {
@@ -308,56 +309,53 @@ const statusView = computed<StatusCardView | undefined>(() => {
     display: inline-flex;
     min-width: 0;
     align-items: center;
-    gap: 6px;
     overflow: hidden;
-    color: var(--text-muted);
+    color: var(--text-3);
     font-size: 12px;
     font-weight: 550;
+    letter-spacing: 0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;
-
-    :deep(svg) {
-      flex: 0 0 auto;
-      color: var(--accent-color);
-      font-size: 13px;
-    }
   }
 
   &__chip {
     flex: 0 0 auto;
     margin-left: auto;
-    padding: 1px 6px;
-    border-radius: var(--radius-chip);
-    background: var(--surface-hover);
-    color: var(--text-muted);
-    font-size: 10.5px;
-    font-weight: 650;
-    line-height: 1.6;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-soft);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
 
     &.is-good {
-      background: color-mix(in srgb, var(--ok-color) 12%, transparent);
-      color: var(--ok-color);
+      background: color-mix(in srgb, var(--ok) 11%, transparent);
+      color: var(--ok);
     }
 
     &.is-warn {
-      background: color-mix(in srgb, var(--color-danger) 12%, transparent);
-      color: var(--color-danger);
+      background: color-mix(in srgb, var(--warn) 13%, transparent);
+      color: var(--warn);
     }
   }
 
   &__value {
-    margin-top: 5px;
-    color: var(--text-color);
-    font-size: 25px;
-    font-weight: 680;
+    margin-top: 10px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 30px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.8px;
-    line-height: 1.15;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
 
     small {
-      margin-left: 3px;
-      color: var(--text-muted);
-      font-size: 12px;
+      margin-left: 5px;
+      color: var(--text-3);
+      font-size: 13px;
       font-weight: 500;
       letter-spacing: 0;
     }
@@ -366,16 +364,16 @@ const statusView = computed<StatusCardView | undefined>(() => {
   &__bars {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     margin-top: auto;
-    padding-top: 8px;
+    padding-top: 14px;
   }
 
   &__track {
-    height: 4px;
+    height: 3px;
     overflow: hidden;
-    border-radius: 2px;
-    background: var(--surface-hover);
+    border-radius: var(--radius-pill);
+    background: var(--border);
 
     i {
       display: block;
@@ -391,30 +389,33 @@ const statusView = computed<StatusCardView | undefined>(() => {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    color: var(--text-muted);
-    font-size: 10.5px;
+    color: var(--text-3);
+    font-size: 11.5px;
+    margin-top: 4px;
 
     span {
       display: inline-flex;
       min-width: 0;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
 
       i {
-        width: 6px;
-        height: 6px;
+        width: 5px;
+        height: 5px;
         flex: 0 0 auto;
-        border-radius: 2px;
+        border-radius: 999px;
       }
     }
 
     b {
       overflow: hidden;
-      color: var(--text-secondary);
-      font-weight: 600;
+      color: var(--text-2);
+      font-family: var(--font-mono);
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
       text-overflow: ellipsis;
       white-space: nowrap;
     }

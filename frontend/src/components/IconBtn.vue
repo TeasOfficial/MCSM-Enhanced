@@ -26,20 +26,34 @@ defineEmits(["click"]);
 
 <style scoped lang="scss">
 .btn {
-  padding: 6px 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 1px solid transparent;
-
+  background-color: var(--surface-soft);
+  color: var(--text-2);
+  font-size: 13.5px;
   cursor: pointer;
   user-select: none;
   transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
-  border-radius: 8px;
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.16s ease;
+  border-radius: var(--radius-pill);
 
   &:hover {
-    background-color: var(--surface-hover);
-    border-color: var(--border-strong);
-    box-shadow: none;
+    background-color: var(--surface-solid);
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
+
+  &.color-warning {
+    color: var(--warn);
+    background-color: color-mix(in srgb, var(--warn) 14%, transparent);
+    border-color: color-mix(in srgb, var(--warn) 28%, transparent);
   }
 }
 </style>

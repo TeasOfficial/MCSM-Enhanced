@@ -592,61 +592,65 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div>
-    <CardPanel v-if="isReady && formData" class="CardWrapper" style="height: 100%" :padding="false">
-      <template #body>
-        <LeftMenusPanel ref="leftMenusPanelRef" :menus="menus">
-          <template #baseInfo>
-            <div class="content-box" :style="{ maxHeight: card.height }">
-              <a-typography-title :level="4" class="mb-24">
-                {{ t("TXT_CODE_5206cf41") }}
-              </a-typography-title>
-              <div style="text-align: left">
-                <a-form :model="formData" layout="vertical">
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_a1a59b08") }}</a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_2abeb185") }}
-                        <br />
-                        {{ t("TXT_CODE_d648ff91") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-select v-model:value="formData.language" style="max-width: 320px">
-                      <a-select-option
-                        v-for="item in allLanguages"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
+  <div class="ag-settings-page">
+    <div class="ag-settings-hero">
+      <h1 class="ag-settings-title">{{ card.title || t("TXT_CODE_3fe97dcc") }}</h1>
+    </div>
 
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_7f0017d2") }}</a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_233624ad") }}
-                    </a-typography-paragraph>
-                    <a-input
-                      v-model:value="formData.httpPort"
-                      style="max-width: 320px"
-                      :placeholder="t('TXT_CODE_4ea93630')"
-                    />
-                  </a-form-item>
+    <div v-if="isReady && formData" class="ag-settings-shell">
+      <LeftMenusPanel ref="leftMenusPanelRef" :menus="menus">
+        <template #baseInfo>
+          <div class="content-box">
+            <a-typography-title :level="4" class="mb-24">
+              {{ t("TXT_CODE_5206cf41") }}
+            </a-typography-title>
+            <div style="text-align: left">
+              <a-form :model="formData" layout="vertical">
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_a1a59b08") }}</a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_2abeb185") }}
+                      <br />
+                      {{ t("TXT_CODE_d648ff91") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-select v-model:value="formData.language" style="max-width: 320px">
+                    <a-select-option
+                      v-for="item in allLanguages"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
 
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_6265ae47") }}</a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_24c4768a") }}
-                    </a-typography-paragraph>
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_7f0017d2") }}</a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_233624ad") }}
+                  </a-typography-paragraph>
+                  <a-input
+                    v-model:value="formData.httpPort"
+                    style="max-width: 320px"
+                    :placeholder="t('TXT_CODE_4ea93630')"
+                  />
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_6265ae47") }}</a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_24c4768a") }}
+                  </a-typography-paragraph>
+                  <div class="ag-inline-control-row">
                     <a-input
                       v-model:value="formData.presetPackAddr"
                       :placeholder="t('TXT_CODE_4ea93630')"
-                      style="max-width: 320px"
+                      style="max-width: 360px; flex: 1 1 240px"
                     />
 
-                    <a-button class="mx-8" type="primary" @click="toTemplate.edit">
+                    <a-button type="primary" @click="toTemplate.edit">
                       {{ t("TXT_CODE_ad207008") }}
                       <EditOutlined />
                     </a-button>
@@ -654,454 +658,703 @@ onUnmounted(() => {
                       {{ t("TXT_CODE_53499d7") }}
                       <PlusOutlined />
                     </a-button>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_514e064a") }}</a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_328191e") }}
-                    </a-typography-paragraph>
-                    <a-input
-                      v-model:value="formData.httpIp"
-                      style="max-width: 320px"
-                      :placeholder="t('TXT_CODE_4ea93630')"
-                    />
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">Panel ID</a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_e2976753") }}
-                      <br />
-                      <span v-if="formData.panelId">
-                        {{ t("TXT_CODE_e56cced3") }}
-                      </span>
-                      <span v-else>
-                        {{ t("TXT_CODE_699b4b66") }}
-                      </span>
-                    </a-typography-paragraph>
-                    <a-input
-                      v-model:value="formData.panelId"
-                      :placeholder="t('TXT_CODE_4ea93630')"
-                    />
-                  </a-form-item>
-
-                  <div class="button">
-                    <a-button type="primary" :loading="submitIsLoading" @click="submit()">
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
                   </div>
-                </a-form>
-              </div>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_514e064a") }}</a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_328191e") }}
+                  </a-typography-paragraph>
+                  <a-input
+                    v-model:value="formData.httpIp"
+                    style="max-width: 320px"
+                    :placeholder="t('TXT_CODE_4ea93630')"
+                  />
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">Panel ID</a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_e2976753") }}
+                    <br />
+                    <span v-if="formData.panelId">
+                      {{ t("TXT_CODE_e56cced3") }}
+                    </span>
+                    <span v-else>
+                      {{ t("TXT_CODE_699b4b66") }}
+                    </span>
+                  </a-typography-paragraph>
+                  <a-input
+                    v-model:value="formData.panelId"
+                    :placeholder="t('TXT_CODE_4ea93630')"
+                  />
+                </a-form-item>
+
+                <div class="button">
+                  <a-button type="primary" :loading="submitIsLoading" @click="submit()">
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </div>
+              </a-form>
             </div>
-          </template>
+          </div>
+        </template>
 
-          <template #ui>
-            <div class="content-box" :style="{ maxHeight: card.height }">
-              <a-typography-title :level="4" class="mb-24">
-                {{ t("TXT_CODE_1c18acc0") }}
-              </a-typography-title>
-              <div style="text-align: left">
-                <a-form :model="formData" layout="vertical">
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_SETTINGS_LAYOUT_SIDEBAR_POSITION_TITLE") }}
-                    </a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_SETTINGS_LAYOUT_SIDEBAR_POSITION_DESCRIPTION") }}
-                    </a-typography-paragraph>
-                    <a-select v-model:value="sidebarPosition" style="max-width: 320px">
-                      <a-select-option
-                        v-for="opt in sidebarPositionOptions"
-                        :key="opt.value"
-                        :value="opt.value"
-                      >
-                        {{ opt.label }}
-                      </a-select-option>
-                    </a-select>
-                    <a-button
-                      type="primary"
-                      class="ml-6 mt-2"
-                      :loading="submitIsLoading"
-                      @click="handleSaveSidebarPosition"
-                    >
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_SETTINGS_LOGIN_LAYOUT_TITLE") }}
-                    </a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_SETTINGS_LOGIN_LAYOUT_DESCRIPTION") }}
-                    </a-typography-paragraph>
-                    <a-select v-model:value="loginLayout" style="max-width: 320px">
-                      <a-select-option
-                        v-for="opt in loginLayoutOptions"
-                        :key="opt.value"
-                        :value="opt.value"
-                      >
-                        {{ opt.label }}
-                      </a-select-option>
-                    </a-select>
-                    <a-button
-                      type="primary"
-                      class="ml-6 mt-2"
-                      :loading="submitIsLoading"
-                      @click="handleSaveLoginLayout"
-                    >
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_SETTINGS_FEEDBACK_TITLE") }}
-                    </a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_SETTINGS_FEEDBACK_DESCRIPTION") }}
-                    </a-typography-paragraph>
-                    <a-select v-model:value="feedbackPosition" style="max-width: 320px">
-                      <a-select-option
-                        v-for="opt in feedbackPositionOptions"
-                        :key="opt.value"
-                        :value="opt.value"
-                      >
-                        {{ opt.label }}
-                      </a-select-option>
-                    </a-select>
-                    <a-button
-                      type="primary"
-                      class="ml-6 mt-2"
-                      :loading="submitIsLoading"
-                      @click="handleSaveFeedbackPosition"
-                    >
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_395f147d") }}</a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_b305236a") }}
-                    </a-typography-paragraph>
-                    <a-input
-                      v-model:value="formData.pageTitle"
-                      :placeholder="t('TXT_CODE_4ea93630')"
-                    />
-                  </a-form-item>
-
-                  <div class="button mb-24">
-                    <a-button
-                      type="primary"
-                      :loading="submitIsLoading"
-                      @click="handleSavePageTitle()"
-                    >
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                  </div>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_ebd2a6a1") }}</a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        <div>
-                          {{ t("TXT_CODE_ba717ff3") }}
-                        </div>
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-button
-                      v-if="!containerState.isDesignMode"
-                      type="default"
-                      :loading="submitIsLoading"
-                      @click="startDesignUI()"
-                    >
-                      {{ t("TXT_CODE_bc46c15b") }}
-                    </a-button>
-                    <p v-if="containerState.isDesignMode">
-                      {{ t("TXT_CODE_3b24a247") }}
-                    </p>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_b5b33dd4") }}</a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_c26e5fb7") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-textarea
-                      v-model:value="formData.loginInfo"
-                      :rows="4"
-                      :placeholder="t('TXT_CODE_4ea93630')"
-                    />
-                  </a-form-item>
-
-                  <div class="button mb-24">
-                    <a-button type="primary" :loading="submitIsLoading" @click="submit()">
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                  </div>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_47b5a2f7") }}</a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        <div>
-                          {{ t("TXT_CODE_cf95364f") }}
-                        </div>
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-typography-paragraph>
-                      <div class="flex">
-                        <a-input
-                          v-model:value="formData.logoUrl"
-                          style="max-width: 320px"
-                          :placeholder="t('TXT_CODE_4ea93630')"
-                        />
-                        <a-button class="ml-6" @click="() => uploadLogo()">
-                          {{ t("TXT_CODE_ae09d79d") }}
-                        </a-button>
-                      </div>
-                    </a-typography-paragraph>
-                    <a-button type="primary" class="mr-6" @click="handleSaveLogoUrl()">
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                    <a-button danger @click="handleSaveLogoUrl('')">
-                      {{ t("TXT_CODE_50d471b2") }}
-                    </a-button>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">{{ t("TXT_CODE_8ae0dc90") }}</a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        <div>
-                          {{ t("TXT_CODE_434786c9") }}
-                        </div>
-                        <div>
-                          {{ t("TXT_CODE_cf95364f") }}
-                        </div>
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-typography-paragraph>
-                      <div class="flex">
-                        <a-input
-                          v-model:value="formData.bgUrl"
-                          style="max-width: 320px"
-                          :placeholder="t('TXT_CODE_4ea93630')"
-                        />
-                        <a-button class="ml-6" @click="() => uploadBackground()">
-                          {{ t("TXT_CODE_ae09d79d") }}
-                        </a-button>
-                      </div>
-                    </a-typography-paragraph>
-                    <a-button type="primary" class="mr-6" @click="handleSaveBgUrl()">
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                    <a-button danger @click="handleSaveBgUrl('')">
-                      {{ t("TXT_CODE_50d471b2") }}
-                    </a-button>
-                  </a-form-item>
-                </a-form>
-              </div>
-            </div>
-          </template>
-
-          <template #security>
-            <div class="content-box" :style="{ maxHeight: card.height }">
-              <a-typography-title :level="4" class="mb-24">
-                {{ t("TXT_CODE_9c3ca8f") }}
-              </a-typography-title>
-              <div style="text-align: left">
-                <a-form :model="formData" layout="vertical">
+        <template #ui>
+          <div class="content-box">
+            <a-typography-title :level="4" class="mb-24">
+              {{ t("TXT_CODE_1c18acc0") }}
+            </a-typography-title>
+            <div style="text-align: left">
+              <a-form :model="formData" layout="vertical">
+                <a-form-item>
                   <a-typography-title :level="5">
-                    {{ t("TXT_CODE_ef0ce2e") }}
+                    {{ t("TXT_CODE_SETTINGS_LAYOUT_SIDEBAR_POSITION_TITLE") }}
+                  </a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_SETTINGS_LAYOUT_SIDEBAR_POSITION_DESCRIPTION") }}
+                  </a-typography-paragraph>
+                  <a-select v-model:value="sidebarPosition" style="max-width: 320px">
+                    <a-select-option
+                      v-for="opt in sidebarPositionOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </a-select-option>
+                  </a-select>
+                  <a-button
+                    type="primary"
+                    class="ml-6 mt-2"
+                    :loading="submitIsLoading"
+                    @click="handleSaveSidebarPosition"
+                  >
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_SETTINGS_LOGIN_LAYOUT_TITLE") }}
+                  </a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_SETTINGS_LOGIN_LAYOUT_DESCRIPTION") }}
+                  </a-typography-paragraph>
+                  <a-select v-model:value="loginLayout" style="max-width: 320px">
+                    <a-select-option
+                      v-for="opt in loginLayoutOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </a-select-option>
+                  </a-select>
+                  <a-button
+                    type="primary"
+                    class="ml-6 mt-2"
+                    :loading="submitIsLoading"
+                    @click="handleSaveLoginLayout"
+                  >
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_SETTINGS_FEEDBACK_TITLE") }}
+                  </a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_SETTINGS_FEEDBACK_DESCRIPTION") }}
+                  </a-typography-paragraph>
+                  <a-select v-model:value="feedbackPosition" style="max-width: 320px">
+                    <a-select-option
+                      v-for="opt in feedbackPositionOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </a-select-option>
+                  </a-select>
+                  <a-button
+                    type="primary"
+                    class="ml-6 mt-2"
+                    :loading="submitIsLoading"
+                    @click="handleSaveFeedbackPosition"
+                  >
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_395f147d") }}</a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_b305236a") }}
+                  </a-typography-paragraph>
+                  <a-input
+                    v-model:value="formData.pageTitle"
+                    :placeholder="t('TXT_CODE_4ea93630')"
+                  />
+                </a-form-item>
+
+                <div class="button mb-24">
+                  <a-button
+                    type="primary"
+                    :loading="submitIsLoading"
+                    @click="handleSavePageTitle()"
+                  >
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </div>
+
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_ebd2a6a1") }}</a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      <div>
+                        {{ t("TXT_CODE_ba717ff3") }}
+                      </div>
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-button
+                    v-if="!containerState.isDesignMode"
+                    type="default"
+                    :loading="submitIsLoading"
+                    @click="startDesignUI()"
+                  >
+                    {{ t("TXT_CODE_bc46c15b") }}
+                  </a-button>
+                  <p v-if="containerState.isDesignMode">
+                    {{ t("TXT_CODE_3b24a247") }}
+                  </p>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_b5b33dd4") }}</a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_c26e5fb7") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-textarea
+                    v-model:value="formData.loginInfo"
+                    :rows="4"
+                    :placeholder="t('TXT_CODE_4ea93630')"
+                  />
+                </a-form-item>
+
+                <div class="button mb-24">
+                  <a-button type="primary" :loading="submitIsLoading" @click="submit()">
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </div>
+
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_47b5a2f7") }}</a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      <div>
+                        {{ t("TXT_CODE_cf95364f") }}
+                      </div>
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-typography-paragraph>
+                    <div class="flex">
+                      <a-input
+                        v-model:value="formData.logoUrl"
+                        style="max-width: 320px"
+                        :placeholder="t('TXT_CODE_4ea93630')"
+                      />
+                      <a-button class="ml-6" @click="() => uploadLogo()">
+                        {{ t("TXT_CODE_ae09d79d") }}
+                      </a-button>
+                    </div>
+                  </a-typography-paragraph>
+                  <a-button type="primary" class="mr-6" @click="handleSaveLogoUrl()">
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                  <a-button danger @click="handleSaveLogoUrl('')">
+                    {{ t("TXT_CODE_50d471b2") }}
+                  </a-button>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">{{ t("TXT_CODE_8ae0dc90") }}</a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      <div>
+                        {{ t("TXT_CODE_434786c9") }}
+                      </div>
+                      <div>
+                        {{ t("TXT_CODE_cf95364f") }}
+                      </div>
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-typography-paragraph>
+                    <div class="flex">
+                      <a-input
+                        v-model:value="formData.bgUrl"
+                        style="max-width: 320px"
+                        :placeholder="t('TXT_CODE_4ea93630')"
+                      />
+                      <a-button class="ml-6" @click="() => uploadBackground()">
+                        {{ t("TXT_CODE_ae09d79d") }}
+                      </a-button>
+                    </div>
+                  </a-typography-paragraph>
+                  <a-button type="primary" class="mr-6" @click="handleSaveBgUrl()">
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                  <a-button danger @click="handleSaveBgUrl('')">
+                    {{ t("TXT_CODE_50d471b2") }}
+                  </a-button>
+                </a-form-item>
+              </a-form>
+            </div>
+          </div>
+        </template>
+
+        <template #security>
+          <div class="content-box">
+            <a-typography-title :level="4" class="mb-24">
+              {{ t("TXT_CODE_9c3ca8f") }}
+            </a-typography-title>
+            <div style="text-align: left">
+              <a-form :model="formData" layout="vertical">
+                <a-typography-title :level="5">
+                  {{ t("TXT_CODE_ef0ce2e") }}
+                </a-typography-title>
+                <a-typography-paragraph>
+                  <a-typography-text type="secondary">
+                    {{ t("TXT_CODE_fcde7b2e") }}
+                    <br />
+                    {{ t("TXT_CODE_af19b7b5") }}
+                  </a-typography-text>
+                </a-typography-paragraph>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_95192169") }}
                   </a-typography-title>
                   <a-typography-paragraph>
                     <a-typography-text type="secondary">
-                      {{ t("TXT_CODE_fcde7b2e") }}
+                      {{ t("TXT_CODE_820260c5") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-select
+                    v-model:value.prop="(formData as any).enableApiKey"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in apiKeyAccessOptions"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_a583cae4") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_bfbdf579") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-select
+                    v-model:value.prop="(formData as any).allowChangeCmd"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in allYesNo"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_adab942e") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_ceb783a9") }}
                       <br />
-                      {{ t("TXT_CODE_af19b7b5") }}
+                      {{ t("TXT_CODE_e5b7522d") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-select
+                    v-model:value.prop="(formData as any).canFileManager"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in allYesNo"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_3c93920b") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_bc2e52a0") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-select
+                    v-model:value.prop="(formData as any).allowUsePreset"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in allYesNo"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_405cd346") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_6655c905") }}
                     </a-typography-text>
                   </a-typography-paragraph>
 
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_95192169") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_820260c5") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-select
-                      v-model:value.prop="(formData as any).enableApiKey"
-                      style="max-width: 320px"
+                  <a-select
+                    v-model:value.prop="(formData as any).crossDomain"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in allYesNo"
+                      :key="item.value"
+                      :value="item.value"
                     >
-                      <a-select-option
-                        v-for="item in apiKeyAccessOptions"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
 
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_a583cae4") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_bfbdf579") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-select
-                      v-model:value.prop="(formData as any).allowChangeCmd"
-                      style="max-width: 320px"
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_gzip_compress") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_gzip_compress_desc") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+
+                  <a-select v-model:value.prop="(formData as any).gzip" style="max-width: 320px">
+                    <a-select-option
+                      v-for="item in allYesNo"
+                      :key="item.value"
+                      :value="item.value"
                     >
-                      <a-select-option
-                        v-for="item in allYesNo"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
 
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_adab942e") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_ceb783a9") }}
-                        <br />
-                        {{ t("TXT_CODE_e5b7522d") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-select
-                      v-model:value.prop="(formData as any).canFileManager"
-                      style="max-width: 320px"
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_f0789d81") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_2b85af6d") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+
+                  <a-select
+                    v-model:value.prop="(formData as any).reverseProxyMode"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in allYesNo"
+                      :key="item.value"
+                      :value="item.value"
                     >
-                      <a-select-option
-                        v-for="item in allYesNo"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
 
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_3c93920b") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_bc2e52a0") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-select
-                      v-model:value.prop="(formData as any).allowUsePreset"
-                      style="max-width: 320px"
+                <a-form-item v-show="(formData as any).reverseProxyMode">
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_66aeac82") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_fd8bc51f") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+
+                  <a-input
+                    v-model:value="(formData as any).reverseProxyHeader"
+                    style="max-width: 320px"
+                    :placeholder="t('TXT_CODE_4ea93630')"
+                  />
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_1d67c9c6") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_745fc959") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+
+                  <a-select
+                    v-model:value.prop="(formData as any).loginCheckIp"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in allYesNo"
+                      :key="item.value"
+                      :value="item.value"
                     >
-                      <a-select-option
-                        v-for="item in allYesNo"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
 
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_405cd346") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_6655c905") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_b026be33") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_a77b1a21") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
 
-                    <a-select
-                      v-model:value.prop="(formData as any).crossDomain"
-                      style="max-width: 320px"
+                  <a-select
+                    v-model:value="formData.totpDriftToleranceSteps"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in totpDriftOptions"
+                      :key="item.value"
+                      :value="item.value"
                     >
-                      <a-select-option
-                        v-for="item in allYesNo"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
 
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_gzip_compress") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_gzip_compress_desc") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_settings_dataPlane") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_settings_dataPlane_hint") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
 
-                    <a-select v-model:value.prop="(formData as any).gzip" style="max-width: 320px">
-                      <a-select-option
-                        v-for="item in allYesNo"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_f0789d81") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_2b85af6d") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-
-                    <a-select
-                      v-model:value.prop="(formData as any).reverseProxyMode"
-                      style="max-width: 320px"
+                  <a-select
+                    v-model:value="(formData as any).dataPlane"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in dataPlaneOptions"
+                      :key="item.value"
+                      :value="item.value"
                     >
-                      <a-select-option
-                        v-for="item in allYesNo"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
 
-                  <a-form-item v-show="(formData as any).reverseProxyMode">
+                <div class="button">
+                  <a-button type="primary" :loading="submitIsLoading" @click="submit(false)">
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </div>
+              </a-form>
+            </div>
+          </div>
+        </template>
+
+        <template #audit>
+          <div class="content-box">
+            <a-typography-title :level="4" class="mb-24">
+              {{ t("TXT_CODE_ea1600d2") }}
+            </a-typography-title>
+            <div style="text-align: left">
+              <a-form :model="formData" layout="vertical">
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_3c7c9297") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_16a4e557") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-select
+                    v-model:value.prop="(formData as any).operationLogEnabled"
+                    style="max-width: 320px"
+                  >
+                    <a-select-option
+                      v-for="item in allYesNo"
+                      :key="item.value"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </a-select-option>
+                  </a-select>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_186e1ce1") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_3effdfb0") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <div class="audit-scope-list">
+                    <div class="audit-scope-item">
+                      <span class="mr-8">{{ t("TXT_CODE_dbbaf16e") }}</span>
+                      <a-checkbox v-model:checked="(formData as any).operationLogRecordLogin" />
+                    </div>
+                    <div class="audit-scope-item">
+                      <span class="mr-8">{{ t("TXT_CODE_b68c8da6") }}</span>
+                      <a-checkbox
+                        v-model:checked="(formData as any).operationLogRecordInstance"
+                      />
+                    </div>
+                    <div class="audit-scope-item">
+                      <span class="mr-8">{{ t("TXT_CODE_95495db") }}</span>
+                      <a-checkbox v-model:checked="(formData as any).operationLogRecordFile" />
+                    </div>
+                    <div class="audit-scope-item">
+                      <span class="mr-8">{{ t("TXT_CODE_500fed5c") }}</span>
+                      <a-checkbox v-model:checked="(formData as any).operationLogRecordUser" />
+                    </div>
+                    <div class="audit-scope-item">
+                      <span class="mr-8">{{ t("TXT_CODE_36b3a6b") }}</span>
+                      <a-checkbox v-model:checked="(formData as any).operationLogRecordSystem" />
+                    </div>
+                  </div>
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_68f99fdf") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_507be396") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-input-number
+                    v-model:value="formData.operationLogMaxLinesPerFile"
+                    style="max-width: 320px; width: 100%"
+                    :min="10"
+                    :max="1000"
+                    :step="10"
+                  />
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_dda5f944") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_8d88f625") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-input-number
+                    v-model:value="formData.operationLogKeepDays"
+                    style="max-width: 320px; width: 100%"
+                    :min="0"
+                    :max="3650"
+                  />
+                </a-form-item>
+
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_706b201e") }}
+                  </a-typography-title>
+                  <a-typography-paragraph>
+                    <a-typography-text type="secondary">
+                      {{ t("TXT_CODE_7ef4ecf4") }}
+                    </a-typography-text>
+                  </a-typography-paragraph>
+                  <a-input-number
+                    v-model:value="formData.operationLogMaxTotalLines"
+                    style="max-width: 320px; width: 100%"
+                    :min="0"
+                    :max="1000000"
+                    :step="1000"
+                  />
+                </a-form-item>
+
+                <div class="button">
+                  <a-button type="primary" :loading="submitIsLoading" @click="submit(false)">
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </div>
+              </a-form>
+            </div>
+          </div>
+        </template>
+
+        <template #sso>
+          <div class="content-box">
+            <a-typography-title :level="4" class="mb-24">
+              {{ t("TXT_CODE_SSO_TAB_TITLE") }}
+            </a-typography-title>
+            <div style="text-align: left">
+              <a-form :model="formData" layout="vertical">
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_SSO_ENABLE") }}
+                  </a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_SSO_ENABLE_DESC") }}
+                  </a-typography-paragraph>
+                  <a-select v-model:value="ssoMode" style="max-width: 320px">
+                    <a-select-option value="disabled">
+                      {{ t("TXT_CODE_718c9310") }}
+                    </a-select-option>
+                    <a-select-option value="oidc">OpenID Connect (OIDC)</a-select-option>
+                    <a-select-option value="oauth2">OAuth 2.0</a-select-option>
+                  </a-select>
+                </a-form-item>
+
+                <template v-if="(formData as any).ssoEnabled">
+                  <a-form-item>
                     <a-typography-title :level="5">
-                      {{ t("TXT_CODE_66aeac82") }}
+                      {{ t("TXT_CODE_SSO_PROVIDER_NAME") }}
                     </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_fd8bc51f") }}
-                      </a-typography-text>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SSO_PROVIDER_NAME_DESC") }}
                     </a-typography-paragraph>
-
                     <a-input
-                      v-model:value="(formData as any).reverseProxyHeader"
+                      v-model:value="(formData as any).ssoProviderName"
                       style="max-width: 320px"
                       :placeholder="t('TXT_CODE_4ea93630')"
                     />
@@ -1109,666 +1362,517 @@ onUnmounted(() => {
 
                   <a-form-item>
                     <a-typography-title :level="5">
-                      {{ t("TXT_CODE_1d67c9c6") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_745fc959") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-
-                    <a-select
-                      v-model:value.prop="(formData as any).loginCheckIp"
-                      style="max-width: 320px"
-                    >
-                      <a-select-option
-                        v-for="item in allYesNo"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_b026be33") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_a77b1a21") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-
-                    <a-select
-                      v-model:value="formData.totpDriftToleranceSteps"
-                      style="max-width: 320px"
-                    >
-                      <a-select-option
-                        v-for="item in totpDriftOptions"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_settings_dataPlane") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_settings_dataPlane_hint") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-
-                    <a-select
-                      v-model:value="(formData as any).dataPlane"
-                      style="max-width: 320px"
-                    >
-                      <a-select-option
-                        v-for="item in dataPlaneOptions"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
-
-                  <div class="button">
-                    <a-button type="primary" :loading="submitIsLoading" @click="submit(false)">
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                  </div>
-                </a-form>
-              </div>
-            </div>
-          </template>
-
-          <template #audit>
-            <div class="content-box" :style="{ maxHeight: card.height }">
-              <a-typography-title :level="4" class="mb-24">
-                {{ t("TXT_CODE_ea1600d2") }}
-              </a-typography-title>
-              <div style="text-align: left">
-                <a-form :model="formData" layout="vertical">
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_3c7c9297") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_16a4e557") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-select
-                      v-model:value.prop="(formData as any).operationLogEnabled"
-                      style="max-width: 320px"
-                    >
-                      <a-select-option
-                        v-for="item in allYesNo"
-                        :key="item.value"
-                        :value="item.value"
-                      >
-                        {{ item.label }}
-                      </a-select-option>
-                    </a-select>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_186e1ce1") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_3effdfb0") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <div class="audit-scope-list">
-                      <div class="audit-scope-item">
-                        <span class="mr-8">{{ t("TXT_CODE_dbbaf16e") }}</span>
-                        <a-checkbox v-model:checked="(formData as any).operationLogRecordLogin" />
-                      </div>
-                      <div class="audit-scope-item">
-                        <span class="mr-8">{{ t("TXT_CODE_b68c8da6") }}</span>
-                        <a-checkbox
-                          v-model:checked="(formData as any).operationLogRecordInstance"
-                        />
-                      </div>
-                      <div class="audit-scope-item">
-                        <span class="mr-8">{{ t("TXT_CODE_95495db") }}</span>
-                        <a-checkbox v-model:checked="(formData as any).operationLogRecordFile" />
-                      </div>
-                      <div class="audit-scope-item">
-                        <span class="mr-8">{{ t("TXT_CODE_500fed5c") }}</span>
-                        <a-checkbox v-model:checked="(formData as any).operationLogRecordUser" />
-                      </div>
-                      <div class="audit-scope-item">
-                        <span class="mr-8">{{ t("TXT_CODE_36b3a6b") }}</span>
-                        <a-checkbox v-model:checked="(formData as any).operationLogRecordSystem" />
-                      </div>
-                    </div>
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_68f99fdf") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_507be396") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-input-number
-                      v-model:value="formData.operationLogMaxLinesPerFile"
-                      style="max-width: 320px; width: 100%"
-                      :min="10"
-                      :max="1000"
-                      :step="10"
-                    />
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_dda5f944") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_8d88f625") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-input-number
-                      v-model:value="formData.operationLogKeepDays"
-                      style="max-width: 320px; width: 100%"
-                      :min="0"
-                      :max="3650"
-                    />
-                  </a-form-item>
-
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_706b201e") }}
-                    </a-typography-title>
-                    <a-typography-paragraph>
-                      <a-typography-text type="secondary">
-                        {{ t("TXT_CODE_7ef4ecf4") }}
-                      </a-typography-text>
-                    </a-typography-paragraph>
-                    <a-input-number
-                      v-model:value="formData.operationLogMaxTotalLines"
-                      style="max-width: 320px; width: 100%"
-                      :min="0"
-                      :max="1000000"
-                      :step="1000"
-                    />
-                  </a-form-item>
-
-                  <div class="button">
-                    <a-button type="primary" :loading="submitIsLoading" @click="submit(false)">
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                  </div>
-                </a-form>
-              </div>
-            </div>
-          </template>
-
-          <template #sso>
-            <div class="content-box" :style="{ maxHeight: card.height }">
-              <a-typography-title :level="4" class="mb-24">
-                {{ t("TXT_CODE_SSO_TAB_TITLE") }}
-              </a-typography-title>
-              <div style="text-align: left">
-                <a-form :model="formData" layout="vertical">
-                  <a-form-item>
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_SSO_ENABLE") }}
+                      {{ t("TXT_CODE_SSO_ICON_URL") }}
                     </a-typography-title>
                     <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_SSO_ENABLE_DESC") }}
+                      {{ t("TXT_CODE_SSO_ICON_URL_DESC") }}
                     </a-typography-paragraph>
-                    <a-select v-model:value="ssoMode" style="max-width: 320px">
-                      <a-select-option value="disabled">
-                        {{ t("TXT_CODE_718c9310") }}
-                      </a-select-option>
-                      <a-select-option value="oidc">OpenID Connect (OIDC)</a-select-option>
-                      <a-select-option value="oauth2">OAuth 2.0</a-select-option>
-                    </a-select>
+                    <a-input
+                      v-model:value="(formData as any).ssoIconUrl"
+                      style="max-width: 320px"
+                      :placeholder="t('TXT_CODE_4ea93630')"
+                    />
                   </a-form-item>
 
-                  <template v-if="(formData as any).ssoEnabled">
+                  <!-- OIDC-specific: Issuer URL -->
+                  <a-form-item v-if="ssoMode === 'oidc'">
+                    <a-typography-title :level="5">
+                      {{ t("TXT_CODE_SSO_ISSUER") }}
+                    </a-typography-title>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SSO_ISSUER_DESC") }}
+                    </a-typography-paragraph>
+                    <a-input
+                      v-model:value="(formData as any).ssoIssuer"
+                      style="max-width: 480px"
+                      placeholder="https://accounts.example.com"
+                    />
+                  </a-form-item>
+
+                  <!-- OAuth 2.0-specific fields -->
+                  <template v-if="ssoMode === 'oauth2'">
                     <a-form-item>
                       <a-typography-title :level="5">
-                        {{ t("TXT_CODE_SSO_PROVIDER_NAME") }}
+                        {{ t("TXT_CODE_SSO_AUTHORIZE_URL") }}
                       </a-typography-title>
                       <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_PROVIDER_NAME_DESC") }}
+                        {{ t("TXT_CODE_SSO_AUTHORIZE_URL_DESC") }}
                       </a-typography-paragraph>
                       <a-input
-                        v-model:value="(formData as any).ssoProviderName"
-                        style="max-width: 320px"
-                        :placeholder="t('TXT_CODE_4ea93630')"
-                      />
-                    </a-form-item>
-
-                    <a-form-item>
-                      <a-typography-title :level="5">
-                        {{ t("TXT_CODE_SSO_ICON_URL") }}
-                      </a-typography-title>
-                      <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_ICON_URL_DESC") }}
-                      </a-typography-paragraph>
-                      <a-input
-                        v-model:value="(formData as any).ssoIconUrl"
-                        style="max-width: 320px"
-                        :placeholder="t('TXT_CODE_4ea93630')"
-                      />
-                    </a-form-item>
-
-                    <!-- OIDC-specific: Issuer URL -->
-                    <a-form-item v-if="ssoMode === 'oidc'">
-                      <a-typography-title :level="5">
-                        {{ t("TXT_CODE_SSO_ISSUER") }}
-                      </a-typography-title>
-                      <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_ISSUER_DESC") }}
-                      </a-typography-paragraph>
-                      <a-input
-                        v-model:value="(formData as any).ssoIssuer"
+                        v-model:value="(formData as any).ssoAuthorizeUrl"
                         style="max-width: 480px"
-                        placeholder="https://accounts.example.com"
+                        placeholder="https://github.com/login/oauth/authorize"
                       />
                     </a-form-item>
 
-                    <!-- OAuth 2.0-specific fields -->
-                    <template v-if="ssoMode === 'oauth2'">
-                      <a-form-item>
-                        <a-typography-title :level="5">
-                          {{ t("TXT_CODE_SSO_AUTHORIZE_URL") }}
-                        </a-typography-title>
-                        <a-typography-paragraph type="secondary">
-                          {{ t("TXT_CODE_SSO_AUTHORIZE_URL_DESC") }}
-                        </a-typography-paragraph>
-                        <a-input
-                          v-model:value="(formData as any).ssoAuthorizeUrl"
-                          style="max-width: 480px"
-                          placeholder="https://github.com/login/oauth/authorize"
-                        />
-                      </a-form-item>
-
-                      <a-form-item>
-                        <a-typography-title :level="5">
-                          {{ t("TXT_CODE_SSO_TOKEN_URL") }}
-                        </a-typography-title>
-                        <a-typography-paragraph type="secondary">
-                          {{ t("TXT_CODE_SSO_TOKEN_URL_DESC") }}
-                        </a-typography-paragraph>
-                        <a-input
-                          v-model:value="(formData as any).ssoTokenUrl"
-                          style="max-width: 480px"
-                          placeholder="https://github.com/login/oauth/access_token"
-                        />
-                      </a-form-item>
-
-                      <a-form-item>
-                        <a-typography-title :level="5">
-                          {{ t("TXT_CODE_SSO_USERINFO_URL") }}
-                        </a-typography-title>
-                        <a-typography-paragraph type="secondary">
-                          {{ t("TXT_CODE_SSO_USERINFO_URL_DESC") }}
-                        </a-typography-paragraph>
-                        <a-input
-                          v-model:value="(formData as any).ssoUserinfoUrl"
-                          style="max-width: 480px"
-                          placeholder="https://api.github.com/user"
-                        />
-                      </a-form-item>
-
-                      <a-form-item>
-                        <a-typography-title :level="5">
-                          {{ t("TXT_CODE_SSO_USER_ID_FIELD") }}
-                        </a-typography-title>
-                        <a-typography-paragraph type="secondary">
-                          {{ t("TXT_CODE_SSO_USER_ID_FIELD_DESC") }}
-                        </a-typography-paragraph>
-                        <a-input
-                          v-model:value="(formData as any).ssoUserIdField"
-                          style="max-width: 320px"
-                          placeholder="id"
-                        />
-                      </a-form-item>
-
-                      <a-form-item>
-                        <a-typography-title :level="5">
-                          {{ t("TXT_CODE_SSO_SCOPES") }}
-                        </a-typography-title>
-                        <a-typography-paragraph type="secondary">
-                          {{ t("TXT_CODE_SSO_SCOPES_DESC") }}
-                        </a-typography-paragraph>
-                        <a-input
-                          v-model:value="(formData as any).ssoScopes"
-                          style="max-width: 320px"
-                          placeholder="read:user"
-                        />
-                      </a-form-item>
-                    </template>
-
                     <a-form-item>
-                      <a-typography-title :level="5">Client ID</a-typography-title>
+                      <a-typography-title :level="5">
+                        {{ t("TXT_CODE_SSO_TOKEN_URL") }}
+                      </a-typography-title>
                       <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_CLIENT_ID_DESC") }}
+                        {{ t("TXT_CODE_SSO_TOKEN_URL_DESC") }}
                       </a-typography-paragraph>
                       <a-input
-                        v-model:value="(formData as any).ssoClientId"
+                        v-model:value="(formData as any).ssoTokenUrl"
                         style="max-width: 480px"
-                        :placeholder="t('TXT_CODE_4ea93630')"
-                      />
-                    </a-form-item>
-
-                    <a-form-item>
-                      <a-typography-title :level="5">Client Secret</a-typography-title>
-                      <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_CLIENT_SECRET_DESC") }}
-                      </a-typography-paragraph>
-                      <a-input-password
-                        v-model:value="(formData as any).ssoClientSecret"
-                        style="max-width: 480px"
-                        :placeholder="t('TXT_CODE_4d6e44c')"
+                        placeholder="https://github.com/login/oauth/access_token"
                       />
                     </a-form-item>
 
                     <a-form-item>
                       <a-typography-title :level="5">
-                        {{ t("TXT_CODE_b25b5335") }}
+                        {{ t("TXT_CODE_SSO_USERINFO_URL") }}
                       </a-typography-title>
                       <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_9a26aa70") }}
-                      </a-typography-paragraph>
-                      <a-select
-                        v-model:value="(formData as any).ssoTokenAuthMethod"
-                        style="max-width: 320px"
-                      >
-                        <a-select-option value="auto">{{ t("TXT_CODE_dc8de4ff") }}</a-select-option>
-                        <a-select-option value="client_secret_basic">
-                          client_secret_basic
-                        </a-select-option>
-                        <a-select-option value="client_secret_post">
-                          client_secret_post
-                        </a-select-option>
-                      </a-select>
-                    </a-form-item>
-
-                    <a-form-item>
-                      <a-typography-title :level="5">
-                        {{ t("TXT_CODE_SSO_CALLBACK_URL") }}
-                      </a-typography-title>
-                      <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_CALLBACK_URL_DESC") }}
+                        {{ t("TXT_CODE_SSO_USERINFO_URL_DESC") }}
                       </a-typography-paragraph>
                       <a-input
-                        v-model:value="(formData as any).ssoCallbackUrl"
+                        v-model:value="(formData as any).ssoUserinfoUrl"
                         style="max-width: 480px"
-                        placeholder="https://your-panel.com/api/auth/sso/callback"
+                        placeholder="https://api.github.com/user"
                       />
                     </a-form-item>
 
                     <a-form-item>
                       <a-typography-title :level="5">
-                        {{ t("TXT_CODE_SSO_ALLOWED_REDIRECT_HOSTS") }}
+                        {{ t("TXT_CODE_SSO_USER_ID_FIELD") }}
                       </a-typography-title>
                       <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_ALLOWED_REDIRECT_HOSTS_DESC") }}
+                        {{ t("TXT_CODE_SSO_USER_ID_FIELD_DESC") }}
                       </a-typography-paragraph>
                       <a-input
-                        v-model:value="(formData as any).ssoAllowedRedirectHosts"
-                        style="max-width: 480px"
-                        placeholder="panel.example.com,panel2.example.com:8443"
+                        v-model:value="(formData as any).ssoUserIdField"
+                        style="max-width: 320px"
+                        placeholder="id"
                       />
                     </a-form-item>
 
                     <a-form-item>
                       <a-typography-title :level="5">
-                        {{ t("TXT_CODE_SSO_ONLY_MODE") }}
+                        {{ t("TXT_CODE_SSO_SCOPES") }}
                       </a-typography-title>
                       <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_ONLY_MODE_DESC") }}
+                        {{ t("TXT_CODE_SSO_SCOPES_DESC") }}
                       </a-typography-paragraph>
-                      <a-select
-                        v-model:value.prop="(formData as any).ssoOnlyMode"
+                      <a-input
+                        v-model:value="(formData as any).ssoScopes"
                         style="max-width: 320px"
-                      >
-                        <a-select-option
-                          v-for="item in allYesNo"
-                          :key="item.value"
-                          :value="item.value"
-                        >
-                          {{ item.label }}
-                        </a-select-option>
-                      </a-select>
-                    </a-form-item>
-
-                    <a-form-item>
-                      <a-typography-title :level="5">
-                        {{ t("TXT_CODE_SSO_AUTO_REDIRECT") }}
-                      </a-typography-title>
-                      <a-typography-paragraph type="secondary">
-                        {{ t("TXT_CODE_SSO_AUTO_REDIRECT_DESC") }}
-                      </a-typography-paragraph>
-                      <a-select
-                        v-model:value.prop="(formData as any).ssoAutoRedirect"
-                        style="max-width: 320px"
-                      >
-                        <a-select-option
-                          v-for="item in allYesNo"
-                          :key="item.value"
-                          :value="item.value"
-                        >
-                          {{ item.label }}
-                        </a-select-option>
-                      </a-select>
+                        placeholder="read:user"
+                      />
                     </a-form-item>
                   </template>
 
-                  <div class="button">
-                    <a-button type="primary" :loading="submitIsLoading" @click="submitSso">
-                      {{ t("TXT_CODE_abfe9512") }}
-                    </a-button>
-                  </div>
-                </a-form>
-              </div>
-            </div>
-          </template>
+                  <a-form-item>
+                    <a-typography-title :level="5">Client ID</a-typography-title>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SSO_CLIENT_ID_DESC") }}
+                    </a-typography-paragraph>
+                    <a-input
+                      v-model:value="(formData as any).ssoClientId"
+                      style="max-width: 480px"
+                      :placeholder="t('TXT_CODE_4ea93630')"
+                    />
+                  </a-form-item>
 
-          <template #autoUpdate>
-            <div class="content-box" :style="{ maxHeight: card.height }">
-              <a-typography-title :level="4" class="mb-24">
-                {{ t("TXT_CODE_AUTOUPDATE_TAB_TITLE") }}
-              </a-typography-title>
-              <div style="text-align: left">
-                <a-form :model="formData" layout="vertical">
+                  <a-form-item>
+                    <a-typography-title :level="5">Client Secret</a-typography-title>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SSO_CLIENT_SECRET_DESC") }}
+                    </a-typography-paragraph>
+                    <a-input-password
+                      v-model:value="(formData as any).ssoClientSecret"
+                      style="max-width: 480px"
+                      :placeholder="t('TXT_CODE_4d6e44c')"
+                    />
+                  </a-form-item>
+
                   <a-form-item>
                     <a-typography-title :level="5">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_TITLE") }}
+                      {{ t("TXT_CODE_b25b5335") }}
                     </a-typography-title>
                     <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_TITLE_DESC") }}
+                      {{ t("TXT_CODE_9a26aa70") }}
                     </a-typography-paragraph>
-                    <div class="flex" style="gap: 12px; flex-wrap: wrap">
-                      <template v-if="panelUpgradeInfo">
-                        <a-typography-text strong>
-                          v{{ panelUpgradeInfo.currentVersion }}
-                        </a-typography-text>
-                        <a-tag v-if="!panelUpgradeInfo.configured" color="default">
-                          {{ t("TXT_CODE_AUTOUPDATE_WEB_NOT_CONFIGURED") }}
-                        </a-tag>
-                        <template v-else>
-                          <a-tag v-if="panelUpgradeInfo.updateAvailable" color="processing">
-                            {{
-                              t("TXT_CODE_AUTOUPDATE_WEB_LATEST", {
-                                v: panelUpgradeInfo.onlineVersion
-                              })
-                            }}
-                          </a-tag>
-                          <a-tag v-else color="success">
-                            {{ t("TXT_CODE_AUTOUPDATE_UP_TO_DATE") }}
-                          </a-tag>
-                        </template>
-                      </template>
-                      <a-button
-                        size="small"
-                        :loading="panelUpgradeLoading"
-                        @click="refreshPanelUpgradeInfo"
+                    <a-select
+                      v-model:value="(formData as any).ssoTokenAuthMethod"
+                      style="max-width: 320px"
+                    >
+                      <a-select-option value="auto">{{ t("TXT_CODE_dc8de4ff") }}</a-select-option>
+                      <a-select-option value="client_secret_basic">
+                        client_secret_basic
+                      </a-select-option>
+                      <a-select-option value="client_secret_post">
+                        client_secret_post
+                      </a-select-option>
+                    </a-select>
+                  </a-form-item>
+
+                  <a-form-item>
+                    <a-typography-title :level="5">
+                      {{ t("TXT_CODE_SSO_CALLBACK_URL") }}
+                    </a-typography-title>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SSO_CALLBACK_URL_DESC") }}
+                    </a-typography-paragraph>
+                    <a-input
+                      v-model:value="(formData as any).ssoCallbackUrl"
+                      style="max-width: 480px"
+                      placeholder="https://your-panel.com/api/auth/sso/callback"
+                    />
+                  </a-form-item>
+
+                  <a-form-item>
+                    <a-typography-title :level="5">
+                      {{ t("TXT_CODE_SSO_ALLOWED_REDIRECT_HOSTS") }}
+                    </a-typography-title>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SSO_ALLOWED_REDIRECT_HOSTS_DESC") }}
+                    </a-typography-paragraph>
+                    <a-input
+                      v-model:value="(formData as any).ssoAllowedRedirectHosts"
+                      style="max-width: 480px"
+                      placeholder="panel.example.com,panel2.example.com:8443"
+                    />
+                  </a-form-item>
+
+                  <a-form-item>
+                    <a-typography-title :level="5">
+                      {{ t("TXT_CODE_SSO_ONLY_MODE") }}
+                    </a-typography-title>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SSO_ONLY_MODE_DESC") }}
+                    </a-typography-paragraph>
+                    <a-select
+                      v-model:value.prop="(formData as any).ssoOnlyMode"
+                      style="max-width: 320px"
+                    >
+                      <a-select-option
+                        v-for="item in allYesNo"
+                        :key="item.value"
+                        :value="item.value"
                       >
-                        <template #icon><ReloadOutlined /></template>
-                        {{ t("TXT_CODE_AUTOUPDATE_BTN_REFRESH") }}
-                      </a-button>
-                    </div>
-                    <div
-                      v-if="panelUpgradeInfo?.updateAvailable && panelUpgradeNotes"
-                      class="update-notes-box"
-                    >
-                      <div class="update-notes-title">
-                        {{ t("TXT_CODE_AUTOUPDATE_WEB_NOTES") }}
-                      </div>
-                      <div class="update-notes-body">{{ panelUpgradeNotes }}</div>
-                    </div>
+                        {{ item.label }}
+                      </a-select-option>
+                    </a-select>
                   </a-form-item>
+
                   <a-form-item>
                     <a-typography-title :level="5">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_BTN") }}
+                      {{ t("TXT_CODE_SSO_AUTO_REDIRECT") }}
                     </a-typography-title>
                     <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_ACTION_DESC") }}
+                      {{ t("TXT_CODE_SSO_AUTO_REDIRECT_DESC") }}
                     </a-typography-paragraph>
-                    <a-button
-                      type="primary"
-                      danger
-                      :disabled="
-                        !panelUpgradeInfo?.configured || !panelUpgradeInfo?.updateAvailable
-                      "
-                      @click="onUpdateWeb"
+                    <a-select
+                      v-model:value.prop="(formData as any).ssoAutoRedirect"
+                      style="max-width: 320px"
                     >
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_BTN") }}
-                    </a-button>
+                      <a-select-option
+                        v-for="item in allYesNo"
+                        :key="item.value"
+                        :value="item.value"
+                      >
+                        {{ item.label }}
+                      </a-select-option>
+                    </a-select>
                   </a-form-item>
-                  <a-form-item v-if="formData">
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_SOURCE") }}
-                    </a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_SOURCE_DESC") }}
-                    </a-typography-paragraph>
-                    <a-input
-                      v-model:value="formData.updateSourceUrl"
-                      style="max-width: 480px"
-                      :placeholder="t('TXT_CODE_AUTOUPDATE_WEB_SOURCE_PH')"
-                    />
-                  </a-form-item>
-                  <a-form-item v-if="formData">
-                    <a-typography-title :level="5">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_SOURCE_BACKUP") }}
-                    </a-typography-title>
-                    <a-typography-paragraph type="secondary">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_SOURCE_BACKUP_DESC") }}
-                    </a-typography-paragraph>
-                    <a-input
-                      v-model:value="formData.updateSourceUrlFallback"
-                      style="max-width: 480px"
-                      :placeholder="t('TXT_CODE_AUTOUPDATE_WEB_SOURCE_BACKUP_PH')"
-                    />
-                  </a-form-item>
+                </template>
 
-                  <div class="button mb-24">
-                    <a-button type="primary" :loading="submitIsLoading" @click="submit(false)">
-                      {{ t("TXT_CODE_AUTOUPDATE_WEB_SAVE") }}
+                <div class="button">
+                  <a-button type="primary" :loading="submitIsLoading" @click="submitSso">
+                    {{ t("TXT_CODE_abfe9512") }}
+                  </a-button>
+                </div>
+              </a-form>
+            </div>
+          </div>
+        </template>
+
+        <template #autoUpdate>
+          <div class="content-box">
+            <a-typography-title :level="4" class="mb-24">
+              {{ t("TXT_CODE_AUTOUPDATE_TAB_TITLE") }}
+            </a-typography-title>
+            <div style="text-align: left">
+              <a-form :model="formData" layout="vertical">
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_TITLE") }}
+                  </a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_TITLE_DESC") }}
+                  </a-typography-paragraph>
+                  <div class="flex" style="gap: 12px; flex-wrap: wrap">
+                    <template v-if="panelUpgradeInfo">
+                      <a-typography-text strong>
+                        v{{ panelUpgradeInfo.currentVersion }}
+                      </a-typography-text>
+                      <a-tag v-if="!panelUpgradeInfo.configured" color="default">
+                        {{ t("TXT_CODE_AUTOUPDATE_WEB_NOT_CONFIGURED") }}
+                      </a-tag>
+                      <template v-else>
+                        <a-tag v-if="panelUpgradeInfo.updateAvailable" color="processing">
+                          {{
+                            t("TXT_CODE_AUTOUPDATE_WEB_LATEST", {
+                              v: panelUpgradeInfo.onlineVersion
+                            })
+                          }}
+                        </a-tag>
+                        <a-tag v-else color="success">
+                          {{ t("TXT_CODE_AUTOUPDATE_UP_TO_DATE") }}
+                        </a-tag>
+                      </template>
+                    </template>
+                    <a-button
+                      size="small"
+                      :loading="panelUpgradeLoading"
+                      @click="refreshPanelUpgradeInfo"
+                    >
+                      <template #icon><ReloadOutlined /></template>
+                      {{ t("TXT_CODE_AUTOUPDATE_BTN_REFRESH") }}
                     </a-button>
                   </div>
-                </a-form>
-              </div>
-            </div>
-          </template>
-          <template #about>
-            <div class="content-box" :style="{ maxHeight: card.height }">
-              <a-typography-title :level="4" class="mb-24">
-                {{ t("TXT_CODE_3b4b656d") }}
-              </a-typography-title>
-              <a-typography-paragraph>
-                <p>
-                  {{ $t("TXT_CODE_d0c670df") }}
-                </p>
-              </a-typography-paragraph>
-              <div class="pb-4 flex">
-                <div v-for="item in aboutLinks" :key="item.url" class="mr-12 mb-12">
-                  <a :href="item.url" target="_blank">
-                    <a-button>
-                      <component :is="item.icon" />
-                      {{ item.title }}
-                    </a-button>
-                  </a>
-                </div>
-              </div>
-              <a-typography-paragraph>
-                <p>
-                  {{ $t("TXT_CODE_97433ac4") }}
-                </p>
-              </a-typography-paragraph>
-              <div class="pb-4 flex">
-                <div v-for="item in contacts" :key="item.url" class="mr-12 mb-12">
-                  <a :href="item.url" target="_blank">
-                    <a-button>
-                      <component :is="item.icon" />
-                      {{ item.title }}
-                    </a-button>
-                  </a>
-                </div>
-              </div>
-              <a-typography-paragraph>
-                <p>
-                  {{ $t("TXT_CODE_e57bd50f") }}
-                </p>
-                <pre style="font-size: 13px">{{ ApacheLicense }}</pre>
-              </a-typography-paragraph>
-            </div>
-          </template>
+                  <div
+                    v-if="panelUpgradeInfo?.updateAvailable && panelUpgradeNotes"
+                    class="update-notes-box"
+                  >
+                    <div class="update-notes-title">
+                      {{ t("TXT_CODE_AUTOUPDATE_WEB_NOTES") }}
+                    </div>
+                    <div class="update-notes-body">{{ panelUpgradeNotes }}</div>
+                  </div>
+                </a-form-item>
+                <a-form-item>
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_BTN") }}
+                  </a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_ACTION_DESC") }}
+                  </a-typography-paragraph>
+                  <a-button
+                    type="primary"
+                    danger
+                    :disabled="
+                      !panelUpgradeInfo?.configured || !panelUpgradeInfo?.updateAvailable
+                    "
+                    @click="onUpdateWeb"
+                  >
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_BTN") }}
+                  </a-button>
+                </a-form-item>
+                <a-form-item v-if="formData">
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_SOURCE") }}
+                  </a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_SOURCE_DESC") }}
+                  </a-typography-paragraph>
+                  <a-input
+                    v-model:value="formData.updateSourceUrl"
+                    style="max-width: 480px"
+                    :placeholder="t('TXT_CODE_AUTOUPDATE_WEB_SOURCE_PH')"
+                  />
+                </a-form-item>
+                <a-form-item v-if="formData">
+                  <a-typography-title :level="5">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_SOURCE_BACKUP") }}
+                  </a-typography-title>
+                  <a-typography-paragraph type="secondary">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_SOURCE_BACKUP_DESC") }}
+                  </a-typography-paragraph>
+                  <a-input
+                    v-model:value="formData.updateSourceUrlFallback"
+                    style="max-width: 480px"
+                    :placeholder="t('TXT_CODE_AUTOUPDATE_WEB_SOURCE_BACKUP_PH')"
+                  />
+                </a-form-item>
 
-          <template #sponsor>
-            <div class="content-box" :style="{ maxHeight: card.height }">
-              <a-typography-title :level="4" class="mb-24">
-                {{ t("TXT_CODE_46cb40d5") }}
-              </a-typography-title>
-              <a-typography-paragraph>
-                <p>
-                  {{ $t("TXT_CODE_d0c670df") }}
-                </p>
-              </a-typography-paragraph>
+                <div class="button mb-24">
+                  <a-button type="primary" :loading="submitIsLoading" @click="submit(false)">
+                    {{ t("TXT_CODE_AUTOUPDATE_WEB_SAVE") }}
+                  </a-button>
+                </div>
+              </a-form>
             </div>
-          </template>
-        </LeftMenusPanel>
-      </template>
-    </CardPanel>
-    <div v-if="!isReady" class="loading flex-center w-100 h-100">
+          </div>
+        </template>
+        <template #about>
+          <div class="content-box">
+            <a-typography-title :level="4" class="mb-24">
+              {{ t("TXT_CODE_3b4b656d") }}
+            </a-typography-title>
+            <a-typography-paragraph>
+              <p>
+                {{ $t("TXT_CODE_d0c670df") }}
+              </p>
+            </a-typography-paragraph>
+            <div class="pb-4 flex">
+              <div v-for="item in aboutLinks" :key="item.url" class="mr-12 mb-12">
+                <a :href="item.url" target="_blank">
+                  <a-button>
+                    <component :is="item.icon" />
+                    {{ item.title }}
+                  </a-button>
+                </a>
+              </div>
+            </div>
+            <a-typography-paragraph>
+              <p>
+                {{ $t("TXT_CODE_97433ac4") }}
+              </p>
+            </a-typography-paragraph>
+            <div class="pb-4 flex">
+              <div v-for="item in contacts" :key="item.url" class="mr-12 mb-12">
+                <a :href="item.url" target="_blank">
+                  <a-button>
+                    <component :is="item.icon" />
+                    {{ item.title }}
+                  </a-button>
+                </a>
+              </div>
+            </div>
+            <a-typography-paragraph>
+              <p>
+                {{ $t("TXT_CODE_e57bd50f") }}
+              </p>
+              <pre style="font-size: 13px">{{ ApacheLicense }}</pre>
+            </a-typography-paragraph>
+          </div>
+        </template>
+
+        <template #sponsor>
+          <div class="content-box">
+            <a-typography-title :level="4" class="mb-24">
+              {{ t("TXT_CODE_46cb40d5") }}
+            </a-typography-title>
+            <a-typography-paragraph>
+              <p>
+                {{ $t("TXT_CODE_d0c670df") }}
+              </p>
+            </a-typography-paragraph>
+          </div>
+        </template>
+      </LeftMenusPanel>
+    </div>
+    <div v-if="!isReady" class="ag-settings-loading flex-center">
       <Loading></Loading>
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-div {
+.ag-settings-page {
   position: relative;
-  .loading {
-    position: absolute;
-    top: 0;
-    left: 0;
-  }
+  width: 100%;
+  text-align: left;
+}
+
+.ag-settings-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0 24px;
+}
+
+.ag-settings-title {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 35px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  color: var(--text);
+}
+
+.ag-settings-shell {
+  width: 100%;
+}
+
+.ag-settings-loading {
+  min-height: 320px;
+  width: 100%;
+  border-radius: var(--radius-surface);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
 }
 
 .content-box {
-  padding: 16px;
-  overflow-y: auto;
+  padding: 32px 36px;
+  max-width: 100%;
+  box-sizing: border-box;
+
+  :deep(.ant-typography) {
+    max-width: 100%;
+    word-break: break-word;
+  }
+
+  .ag-inline-control-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  :deep(h4.ant-typography) {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--text);
+    margin-top: 0;
+    margin-bottom: 28px !important;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  :deep(h5.ant-typography) {
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    margin-top: 0;
+    margin-bottom: 6px;
+  }
+
+  :deep(.ant-typography-secondary) {
+    font-size: 13px;
+    color: var(--text-3);
+    line-height: 1.65;
+  }
+
+  :deep(.ant-form-item) {
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+
+    &:last-of-type {
+      border-bottom: none;
+      padding-bottom: 8px;
+    }
+  }
+
+  :deep(.ant-form-item-control-input-content) {
+    display: block;
+  }
+
+  :deep(.button) {
+    margin-top: 4px;
+  }
+
+  :deep(pre) {
+    margin-top: 12px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 12.5px !important;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
 }
 
 .audit-scope-list {
@@ -1784,20 +1888,34 @@ div {
 
 .update-notes-box {
   margin-top: 12px;
-  max-width: 640px;
-  padding: 12px;
-  border-radius: 6px;
-  background: var(--surface-muted);
-  border: 1px solid var(--border-color);
+  max-width: 680px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
 }
 
 .update-notes-title {
   font-weight: 600;
+  color: var(--text);
   margin-bottom: 8px;
 }
 
 .update-notes-body {
   white-space: pre-wrap;
   word-break: break-word;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 992px) {
+  .ag-settings-hero {
+    padding: 4px 0 18px;
+  }
+
+  .content-box {
+    padding: 22px 20px;
+  }
 }
 </style>

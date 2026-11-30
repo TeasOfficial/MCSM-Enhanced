@@ -20,16 +20,19 @@ const currentLayoutConfig = getPageLayoutConfig(currentRoutePath.value);
 const { computedLayout } = useCardLayoutComputed(currentLayoutConfig);
 const { isPhone } = useScreen();
 const isOverviewPage = computed(() => currentRoutePath.value === "/overview");
+const isSingleFullWidthPage = computed(
+  () => currentLayoutConfig.length === 1 && currentLayoutConfig[0].type === "Settings"
+);
 
 const getCardMinHeight = (card: ILayoutCard) => {
   if (!isOverviewPage.value) return card.height;
 
   const height = Number.parseFloat(card.height);
   if (card.type === "StatusBlock" && (card.height === "100px" || card.height === "200px")) {
-    return "148px";
+    return "156px";
   }
-  if ((card.type === "RequestChart" || card.type === "InstanceChart") && height < 200) {
-    return "200px";
+  if ((card.type === "RequestChart" || card.type === "InstanceChart") && (Number.isNaN(height) || height < 248)) {
+    return "248px";
   }
   return card.height;
 };
@@ -109,13 +112,15 @@ const showCardOperator = (card: ILayoutCard) => {
 
     <div
       v-if="currentLayoutConfig.length <= 1 && currentLayoutConfig.length != 0"
-      :class="{ 'main-flex-center': !isPhone }"
+      :class="{
+        'main-flex-center': !isPhone && !isSingleFullWidthPage && currentLayoutConfig[0].width < 10
+      }"
     >
       <a-row :gutter="[0, 0]" :align="'center' as any" style="width: 100%">
         <a-col
           :span="24"
           :md="24"
-          :lg="currentLayoutConfig[0].width * 2"
+          :lg="isSingleFullWidthPage ? 24 : currentLayoutConfig[0].width * 2"
           class="layout-card-col transition-all-6"
         >
           <CardOperator v-if="containerState.isDesignMode" :card="currentLayoutConfig[0]" />

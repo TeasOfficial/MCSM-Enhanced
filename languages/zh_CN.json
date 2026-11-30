@@ -3324,5 +3324,21 @@
   "TXT_CODE_instance.node": "节点",
   "TXT_CODE_instance.nodeLatency": "节点延迟",
   "TXT_CODE_OVERVIEW_AUTO_REFRESH": "每 3 秒自动刷新",
-  "TXT_CODE_OVERVIEW_LIVE": "实时"
+  "TXT_CODE_OVERVIEW_LIVE": "实时",
+  "TXT_CODE_ag.lightShort": "浅色",
+  "TXT_CODE_ag.darkShort": "深色",
+  "TXT_CODE_ag.particles": "失重微粒子背景",
+  "TXT_CODE_ag.particlesOn": "开启微粒子背景",
+  "TXT_CODE_ag.particlesOff": "关闭微粒子背景",
+  "TXT_CODE_ag.openTerminal": "打开终端",
+  "TXT_CODE_ag.online": "在线",
+  "TXT_CODE_ag.latency": "延迟",
+  "TXT_CODE_ag.memoryShort": "内存",
+  "TXT_CODE_ag.memoryAlert": "内存 {pct}%",
+  "TXT_CODE_ag.tagsFilter": "标签",
+  "TXT_CODE_ag.allTags": "全部标签",
+  "TXT_CODE_ag.searchInstancesPlaceholder": "搜索实例名或标签…",
+  "TXT_CODE_ag.viewGrid": "卡片视图",
+  "TXT_CODE_ag.viewList": "列表视图",
+  "TXT_CODE_ag.switchNode": "切换节点"
 }

@@ -5,7 +5,9 @@ import type { LoginUserInfo } from "@/types/user";
 import InstallPage from "@/views/Install.vue";
 import LayoutContainer from "@/views/LayoutContainer.vue";
 import LoginPage from "@/views/Login.vue";
+import MarketPage from "@/views/MarketPage.vue";
 import SsoBindLogin from "@/views/SsoBindLogin.vue";
+import UserAssignInstancesPage from "@/views/UserAssignInstancesPage.vue";
 import {
   ApartmentOutlined,
   AppstoreOutlined,
@@ -167,9 +169,9 @@ const originRouterConfig: RouterConfig[] = [
   {
     path: "/market",
     name: t("TXT_CODE_27594db8"),
-    redirect: "/overview",
+    component: MarketPage,
     meta: {
-      mainMenu: false,
+      mainMenu: true,
       icon: ShopOutlined,
       permission: ROLE.ADMIN
     },
@@ -179,6 +181,7 @@ const originRouterConfig: RouterConfig[] = [
         name: t("TXT_CODE_54275b9c"),
         component: LayoutContainer,
         meta: {
+          mainMenu: false,
           permission: ROLE.ADMIN
         }
       }
@@ -213,6 +216,29 @@ const originRouterConfig: RouterConfig[] = [
         }
       }
     ]
+  },
+  {
+    path: "/users/resources/assign",
+    name: t("TXT_CODE_8145d25a"),
+    component: UserAssignInstancesPage,
+    meta: {
+      permission: ROLE.ADMIN,
+      mainMenu: false,
+      breadcrumbs: [
+        {
+          name: t("TXT_CODE_1deaa2dd"),
+          path: "/users",
+          mainMenu: true,
+          permission: ROLE.ADMIN
+        },
+        {
+          name: t("TXT_CODE_236f70aa"),
+          path: "/users/resources",
+          mainMenu: false,
+          permission: ROLE.ADMIN
+        }
+      ]
+    }
   },
   {
     path: "/node",
@@ -336,7 +362,7 @@ function routersConfigOptimize(
   list: Array<{ name: string; path: string; permission: number }> = []
 ) {
   for (const r of config) {
-    r.meta.breadcrumbs = list;
+    r.meta.breadcrumbs = r.meta.breadcrumbs?.length ? r.meta.breadcrumbs : list;
     if (r.children && r.children instanceof Array) {
       const newList = JSON.parse(JSON.stringify(list));
       newList.push({

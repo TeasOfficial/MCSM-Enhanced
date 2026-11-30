@@ -25,81 +25,66 @@ const handleClick = (e: Event, action: EventListener) => {
     @click="(e) => handleClick(e, option.action)"
     @keydown.enter.space.prevent="(e) => handleClick(e, option.action)"
   >
-    <div class="button-inner">
-      <div class="button-icon">
-        <component :is="option.icon" />
-      </div>
-      <div class="button-content">
-        <span class="button-label">{{ option.label }}</span>
-        <span class="button-desc">{{ option.description }}</span>
-      </div>
+    <div class="button-icon">
+      <component :is="option.icon" />
+    </div>
+    <div class="button-content">
+      <span class="button-label">{{ option.label }}</span>
+      <span class="button-desc">{{ option.description }}</span>
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .install-option-button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  min-height: 112px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--text);
   cursor: pointer;
-  border-radius: var(--radius-surface);
-  padding: 1px;
-  background: var(--surface-muted);
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  height: 130px;
+  user-select: none;
   transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    color 0.25s ease;
+    transform 200ms var(--motion-ease),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
 
   &:hover {
-    background: var(--surface-hover);
-    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-card);
   }
 
   &.selected {
-    background: var(--accent-soft);
-    border-color: var(--accent-color);
-    box-shadow: none;
-  }
+    border-color: var(--pill-bg);
+    background: color-mix(in srgb, var(--pill-bg) 4%, var(--surface-solid));
+    box-shadow: 0 0 0 1px var(--pill-bg);
 
-  &.selected .button-inner {
-    background: var(--surface-color);
-  }
-
-  .button-inner {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px 18px;
-    border-radius: 8px;
-    background: var(--surface-color);
-    height: 100%;
-    min-height: 72px;
-  }
-
-  &:hover .button-inner {
-    background: var(--surface-color);
+    .button-icon {
+      background: var(--pill-bg);
+      color: var(--pill-txt);
+    }
   }
 
   .button-icon {
     flex-shrink: 0;
-    width: 50px;
-    height: 50px;
+    width: 46px;
+    height: 46px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
-    font-size: 20px;
-    color: var(--accent-color);
-    background: var(--accent-soft);
+    border-radius: var(--radius-pill);
+    font-size: 18px;
+    color: var(--text-2);
+    background: var(--surface-soft);
     transition:
-      color 0.25s ease,
-      background-color 0.25s ease;
-  }
-
-  &:hover .button-icon {
-    color: var(--accent-hover);
-    background: var(--accent-soft);
+      color 180ms ease,
+      background-color 180ms ease;
   }
 
   .button-content {
@@ -107,39 +92,20 @@ const handleClick = (e: Event, action: EventListener) => {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 5px;
   }
 
   .button-label {
     font-size: 15px;
     font-weight: 600;
-    color: var(--text-color);
+    letter-spacing: -0.015em;
+    color: var(--text);
   }
 
   .button-desc {
-    font-size: 13px;
-    color: var(--text-secondary);
-    line-height: 1.35;
-    max-height: 50px;
-    overflow: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
-
-  .button-cta {
-    flex-shrink: 0;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--accent-color);
-    transition: color 0.2s ease;
-  }
-
-  &:hover .button-cta {
-    color: var(--accent-hover);
+    font-size: 12.5px;
+    color: var(--text-3);
+    line-height: 1.5;
   }
 }
 </style>

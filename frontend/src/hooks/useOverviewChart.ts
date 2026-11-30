@@ -70,6 +70,7 @@ function useResponsiveChart(dom: string, kind: "overview" | "simple") {
 
     chart.value = init(element);
     refreshTheme();
+    requestAnimationFrame(() => chart.value?.resize());
 
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => chart.value?.resize());
@@ -77,7 +78,10 @@ function useResponsiveChart(dom: string, kind: "overview" | "simple") {
     }
   });
 
-  watch(isDarkTheme, refreshTheme);
+  watch(isDarkTheme, async () => {
+    await nextTick();
+    requestAnimationFrame(refreshTheme);
+  });
 
   onUnmounted(() => {
     resizeObserver?.disconnect();

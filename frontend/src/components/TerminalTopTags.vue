@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import { t } from "@/lang/i18n";
-import {
-  ApartmentOutlined,
-  BlockOutlined,
-  DashboardOutlined,
-  HddOutlined
-} from "@ant-design/icons-vue";
 import { useLocalStorage } from "@vueuse/core";
 import prettyBytes, { type Options as PrettyOptions } from "pretty-bytes";
-import { computed, type Component } from "vue";
+import { computed } from "vue";
 
 interface TerminalRuntimeInfo {
   cpuUsage?: number;
@@ -25,13 +19,12 @@ interface TerminalRuntimeInfo {
   storageLimit?: number;
 }
 
-interface PerfCardItem {
+interface PerfPillItem {
   key: string;
   label: string;
   value: string;
-  icon: Component;
-  theme: string;
-  barPercent: number;
+  tone: "blue" | "ok" | "warn" | "danger" | "neutral";
+  clickable?: boolean;
   onClick?: () => void;
 }
 
@@ -64,7 +57,7 @@ const formatNetworkSpeed = (bytes?: number) =>
 const formatTrafficUsage = (bytes?: number) =>
   prettyBytes(bytes ?? 0, { ...prettyBytesConfig, binary: false });
 
-const cards = computed<PerfCardItem[]>(() => {
+const cards = computed<PerfPillItem[]>(() => {
   const info = props.info;
   if (!info || props.isStopped) return [];
 
@@ -81,26 +74,23 @@ const cards = computed<PerfCardItem[]>(() => {
     storageLimit
   } = info;
 
-  const cpuStatus =
+  const cpuTone: PerfPillItem["tone"] =
     cpuUsage != null && cpuUsage > 600
-      ? "error"
+      ? "danger"
       : cpuUsage != null && cpuUsage > 200
-      ? "warning"
-      : "normal";
-  const cpuPercent = Math.min(parseInt(String(cpuUsage ?? 0)), 100);
-  const memPercent = Math.min(memoryUsagePercent ?? 0, 100);
-  const storagePercent =
-    storageUsage && storageLimit ? Math.min((storageUsage / storageLimit) * 100, 100) : 0;
+        ? "warn"
+        : "blue";
 
-  const items: (PerfCardItem | null)[] = [
+  const memTone: PerfPillItem["tone"] =
+    memoryUsagePercent != null && memoryUsagePercent >= 85 ? "warn" : "ok";
+
+  const items: (PerfPillItem | null)[] = [
     cpuUsage != null
       ? {
           key: "cpu",
           label: t("TXT_CODE_b862a158"),
           value: `${parseInt(String(cpuUsage))}%`,
-          icon: BlockOutlined,
-          theme: `perf-card--cpu-${cpuStatus}`,
-          barPercent: cpuPercent
+          tone: cpuTone
         }
       : null,
 
@@ -109,9 +99,7 @@ const cards = computed<PerfCardItem[]>(() => {
           key: "memory",
           label: t("TXT_CODE_593ee330"),
           value: formatMemoryUsage(memoryUsage, memoryLimit),
-          icon: DashboardOutlined,
-          theme: "perf-card--memory",
-          barPercent: memPercent
+          tone: memTone
         }
       : null,
 
@@ -120,9 +108,7 @@ const cards = computed<PerfCardItem[]>(() => {
           key: "disk",
           label: t("TXT_CODE_DISK_USAGE"),
           value: formatMemoryUsage(storageUsage || 0, storageLimit || 0),
-          icon: HddOutlined,
-          theme: "perf-card--disk",
-          barPercent: storagePercent
+          tone: "neutral"
         }
       : null,
 
@@ -131,9 +117,8 @@ const cards = computed<PerfCardItem[]>(() => {
           key: "network-bandwidth",
           label: `${t("TXT_CODE_NETWORK_CURRENT")}`,
           value: `↓${formatNetworkSpeed(rxRate)} ↑${formatNetworkSpeed(txRate)}`,
-          icon: ApartmentOutlined,
-          theme: "perf-card--network",
-          barPercent: 0,
+          tone: "neutral",
+          clickable: true,
           onClick: () => {
             useByteUnit.value = !useByteUnit.value;
           }
@@ -145,43 +130,100 @@ const cards = computed<PerfCardItem[]>(() => {
           key: "network-traffic",
           label: `${t("TXT_CODE_NETWORK_TOTAL")}`,
           value: `↓${formatTrafficUsage(rxBytes)} ↑${formatTrafficUsage(txBytes)}`,
-          icon: ApartmentOutlined,
-          theme: "perf-card--network",
-          barPercent: 0
+          tone: "neutral"
         }
       : null
   ];
 
-  if (window.innerWidth < 660) {
-    return items.filter(Boolean).slice(0, 2) as PerfCardItem[];
+  if (typeof window !== "undefined" && window.innerWidth < 660) {
+    return items.filter(Boolean).slice(0, 2) as PerfPillItem[];
   }
 
-  return items.filter(Boolean) as PerfCardItem[];
+  return items.filter(Boolean) as PerfPillItem[];
 });
 </script>
 
 <template>
-  <div v-if="cards.length > 0" class="perf-cards">
-    <a-tag
+  <div v-if="cards.length > 0" class="ag-telemetry-strip">
+    <span
       v-for="card in cards"
       :key="card.key"
-      class="card"
-      :class="card.theme"
+      class="ag-telemetry-pill"
+      :class="[`is-${card.tone}`, { 'is-clickable': card.clickable }]"
       @click="card.onClick?.()"
     >
-      {{ card.label }} {{ card.value }}
-    </a-tag>
+      <i class="ag-telemetry-dot" />
+      <span class="ag-telemetry-label">{{ card.label }}</span>
+      <strong class="ag-telemetry-val">{{ card.value }}</strong>
+    </span>
   </div>
 </template>
 
 <style scoped lang="scss">
-.perf-cards {
+.ag-telemetry-strip {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0px;
-  .card {
-    user-select: none;
+  gap: 8px;
+}
+
+.ag-telemetry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-card);
+  font-size: 12px;
+  line-height: 1.3;
+  user-select: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &.is-clickable {
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-solid);
+    }
   }
+}
+
+.ag-telemetry-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--text-3);
+
+  .is-blue & {
+    background: var(--blue);
+  }
+  .is-ok & {
+    background: var(--ok);
+  }
+  .is-warn & {
+    background: var(--warn);
+  }
+  .is-danger & {
+    background: var(--danger);
+  }
+}
+
+.ag-telemetry-label {
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.ag-telemetry-val {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 </style>

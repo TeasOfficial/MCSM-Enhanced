@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import BetweenMenus from "@/components/BetweenMenus.vue";
-import CardPanel from "@/components/CardPanel.vue";
 import { useDownloadFileDialog } from "@/components/fc";
 import { useLayoutCardTools } from "@/hooks/useCardTools";
 import { useFileManager } from "@/hooks/useFileManager";
@@ -455,360 +453,334 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div style="height: 100%" class="container">
-    <a-row :gutter="[24, 24]" style="height: 100%">
-      <a-col :span="24">
-        <BetweenMenus>
-          <template v-if="!isPhone" #left>
-            <a-typography-title class="mb-0" :level="4">
-              {{ card.title }}
-            </a-typography-title>
-          </template>
-          <template #right>
-            <a-typography-text v-if="selectedRowKeys.length">
-              {{
-                `${t("TXT_CODE_7b2c5414")} ${String(selectedRowKeys.length)} ${t(
-                  "TXT_CODE_5cd3b4bd"
-                )}`
-              }}
-            </a-typography-text>
+  <div class="ag-file-page">
+    <section class="ag-page-hero">
+      <div class="ag-page-hero-lead">
+        <div class="ag-title-row">
+          <h1 class="ag-page-title">{{ card.title }}</h1>
+          <span v-if="selectedRowKeys.length" class="ag-count-pill">
+            {{ `${t("TXT_CODE_7b2c5414")} ${String(selectedRowKeys.length)} ${t("TXT_CODE_5cd3b4bd")}` }}
+          </span>
+        </div>
+      </div>
 
-            <a-button type="dashed" @click="() => downloadFromURLFile()">
-              <download-outlined />
-              {{ t("TXT_CODE_5b364aef") }}
-            </a-button>
+      <div class="ag-page-actions">
+        <a-button @click="() => downloadFromURLFile()">
+          <download-outlined />
+          {{ t("TXT_CODE_5b364aef") }}
+        </a-button>
 
-            <a-dropdown>
-              <template #overlay>
-                <a-menu>
-                  <a-menu-item key="uploadFile">
-                    <a-upload
-                      v-model:file-list="fileList"
-                      :before-upload="() => false"
-                      multiple
-                      :on-change="onFileSelect"
-                      :show-upload-list="false"
-                    >
-                      <span>
-                        <upload-outlined />
-                        <span style="margin-left: 8px">{{ t("TXT_CODE_e00c858c") }}</span>
-                      </span>
-                    </a-upload>
-                  </a-menu-item>
-                  <a-menu-item key="uploadFolder" @click="triggerUploadFolder">
-                    <span>
-                      <folder-outlined />
-                      <span style="margin-left: 8px">{{ t("TXT_CODE_upload_folder") }}</span>
-                    </span>
-                  </a-menu-item>
-                </a-menu>
-              </template>
-              <a-button type="dashed">
-                <upload-outlined />
-                {{ t("TXT_CODE_e00c858c") }}
-              </a-button>
-            </a-dropdown>
-
-            <input
-              ref="folderInputRef"
-              type="file"
-              style="display: none"
-              webkitdirectory
-              directory
-              @change="onFolderInputChange"
-            />
-
-            <a-button
-              v-if="clipboard?.value && clipboard.value.length > 0"
-              type="dashed"
-              danger
-              @click="paste()"
-            >
-              {{ t("TXT_CODE_f0260e51") }}
-            </a-button>
-            <a-button v-else type="default" @click="reloadList()">
-              {{ t("TXT_CODE_a53573af") }}
-            </a-button>
-
-            <a-dropdown v-if="isMultiple">
-              <template #overlay>
-                <a-menu
-                  mode="vertical"
-                  :items="
-                    menuList({
-                      name: '',
-                      type: 0,
-                      size: 0,
-                      time: '',
-                      mode: 0
-                    })
-                  "
+        <a-dropdown>
+          <template #overlay>
+            <a-menu>
+              <a-menu-item key="uploadFile">
+                <a-upload
+                  v-model:file-list="fileList"
+                  :before-upload="() => false"
+                  multiple
+                  :on-change="onFileSelect"
+                  :show-upload-list="false"
                 >
-                </a-menu>
-              </template>
-              <a-button type="primary">
-                {{ t("TXT_CODE_5cb656b9") }}
-                <DownOutlined />
-              </a-button>
-            </a-dropdown>
-
-            <a-dropdown v-else>
-              <template #overlay>
-                <a-menu>
-                  <a-menu-item key="newFile" @click="touchFile()">
-                    {{ t("TXT_CODE_1e0b63b6") }}
-                  </a-menu-item>
-                  <a-menu-item key="newFolder" @click="touchFile(true)">
-                    {{ t("TXT_CODE_cfc657db") }}
-                  </a-menu-item>
-                </a-menu>
-              </template>
-              <a-button type="primary">
-                {{ t("TXT_CODE_b147fabc") }}
-                <DownOutlined />
-              </a-button>
-            </a-dropdown>
+                  <span>
+                    <upload-outlined />
+                    <span style="margin-left: 8px">{{ t("TXT_CODE_e00c858c") }}</span>
+                  </span>
+                </a-upload>
+              </a-menu-item>
+              <a-menu-item key="uploadFolder" @click="triggerUploadFolder">
+                <span>
+                  <folder-outlined />
+                  <span style="margin-left: 8px">{{ t("TXT_CODE_upload_folder") }}</span>
+                </span>
+              </a-menu-item>
+            </a-menu>
           </template>
-          <template #center>
-            <div class="search-input">
-              <a-input
-                v-model:value.trim.lazy="operationForm.name"
-                :placeholder="t('TXT_CODE_7cad42a5')"
-                allow-clear
-                @change="handleSearchChange()"
-              >
-                <template #suffix>
-                  <search-outlined />
-                </template>
-              </a-input>
-            </div>
-          </template>
-        </BetweenMenus>
-      </a-col>
+          <a-button>
+            <upload-outlined />
+            {{ t("TXT_CODE_e00c858c") }}
+          </a-button>
+        </a-dropdown>
 
-      <a-col :span="24">
-        <CardPanel
-          style="height: 100%"
-          :style="opacity && 'opacity: 0.4'"
-          @dragover="handleDragover"
-          @dragleave="handleDragleave"
-          @drop="handleDrop"
+        <input
+          ref="folderInputRef"
+          type="file"
+          style="display: none"
+          webkitdirectory
+          directory
+          @change="onFolderInputChange"
+        />
+
+        <a-button
+          v-if="clipboard?.value && clipboard.value.length > 0"
+          danger
+          @click="paste()"
         >
-          <template #body>
-            <div v-if="uploadData.current" class="flex-nowrap w-100">
-              <a-typography-text
-                :ellipsis="true"
-                :content="`${uploadData.currentFile} ${uploadInstanceTag}`.trim()"
-              />
-              <a-typography-text style="padding-left: 5px; white-space: nowrap">
-                ({{ uploadData.files[0] }}/{{ uploadData.files[1] }})
-              </a-typography-text>
-              <div class="flex" style="margin-left: 5px; padding: 3px; gap: 3px">
-                <upload-task-progress
-                  v-for="(uTask, i) in uploadService.task.filter((v) => v)"
-                  :key="i"
-                  :progress="uTask!.progress / (uTask!.rangeEnd - uTask!.rangeStart)"
-                  :retries="uTask!.retries"
-                />
-              </div>
-              <caret-right-outlined
-                v-if="uploadData.suspending"
-                style="margin-left: 5px"
-                type="button"
-                @click="uploadService.unsuspend()"
-              />
-              <pause-outlined
-                v-else
-                style="margin-left: 5px"
-                type="button"
-                @click="uploadService.suspend()"
-              />
-              <close-outlined
-                style="margin-left: 5px"
-                type="button"
-                @click="uploadService.stop()"
-              />
-            </div>
-            <div v-if="uploadData.current" class="flex-nowrap w-100">
-              <a-progress
-                :stroke-color="{
-                  '0%': 'var(--accent-color)',
-                  '100%': 'var(--color-success)'
-                }"
-                :percent="uploadProgress"
-                :show-info="false"
-                class="mb-20 no-animation"
-              />
-              <a-typography-text style="padding-left: 2px; white-space: nowrap">
-                {{ convertFileSize(uploadData.current![0].toString()) }} /
-                {{ convertFileSize(uploadData.current![1].toString()) }}
-              </a-typography-text>
-            </div>
-            <a-tabs
-              v-model:activeKey="activeTab"
-              type="editable-card"
-              @edit="onEditTabs"
-              @change="(key) => handleChangeTab(key as string)"
-            >
-              <a-tab-pane v-for="b in currentTabs" :key="b.key" :tab="b.name" :closable="true">
-              </a-tab-pane>
-            </a-tabs>
+          {{ t("TXT_CODE_f0260e51") }}
+        </a-button>
+        <a-button v-else @click="reloadList()">
+          {{ t("TXT_CODE_a53573af") }}
+        </a-button>
 
-            <div class="flex-wrap items-flex-start">
-              <a-select
-                v-if="isShowDiskList"
-                v-model:value="currentDisk"
-                :class="isPhone ? 'w-100 mb-10' : 'mr-10'"
-                style="width: 125px"
-                @change="toDisk(currentDisk)"
-              >
-                <a-select-option value="/">{{ t("TXT_CODE_28124988") }}</a-select-option>
-                <a-select-option v-for="disk in fileStatus?.disks" :key="disk" :value="disk">
-                  {{ disk }}
-                </a-select-option>
-              </a-select>
-              <div v-if="!isEditingPath" class="file-breadcrumbs mb-20" @click="enterEditPath">
-                <a-breadcrumb separator=">">
-                  <a-breadcrumb-item v-for="item in breadcrumbs" :key="item.path">
-                    <div class="file-breadcrumbs-item" @click.stop="handleChangeDir(item.path)">
-                      {{ item.name }}
-                    </div>
-                  </a-breadcrumb-item>
-                </a-breadcrumb>
-              </div>
-              <a-input
-                v-else
-                ref="pathInputRef"
-                v-model:value="tempPath"
-                class="file-breadcrumbs-input mb-20"
-                @blur="submitPathEdit"
-                @keyup.enter="submitPathEdit"
-              />
-            </div>
-
-            <div v-for="(dTask, index) in fileStatus?.downloadTasks" :key="index">
-              <div class="flex-nowrap w-100">
-                <a-typography-text :ellipsis="true" :content="dTask.path.split(/[\\/]/).pop()" />
-                <close-outlined
-                  v-if="dTask.status === 0"
-                  style="margin-left: 5px; cursor: pointer; color: var(--color-danger)"
-                  type="button"
-                  @click="stopDownloadFileFromUrl(dTask.taskId)"
-                />
-              </div>
-              <div class="flex-nowrap w-100">
-                <a-progress
-                  :stroke-color="{
-                    '0%': 'var(--accent-color)',
-                    '100%': 'var(--color-success)'
-                  }"
-                  :percent="downloadProgress(dTask)"
-                  :show-info="false"
-                  class="mb-20"
-                />
-                <a-typography-text style="padding-left: 2px; white-space: nowrap">
-                  {{ convertFileSize(dTask.current.toString()) }} /
-                  {{ convertFileSize(dTask.total.toString()) }}
-                </a-typography-text>
-              </div>
-            </div>
-
-            <p
-              v-if="fileStatus?.instanceFileTask && fileStatus.instanceFileTask > 0"
-              style="color: var(--accent-color)"
-            >
-              <a-spin />
-              {{ t("TXT_CODE_dd06dea2") + fileStatus?.instanceFileTask + t("TXT_CODE_3e959ce7") }}
-            </p>
-            <a-spin :spinning="spinning">
-              <a-table
-                :row-selection="{
-                  selectedRowKeys: selectedRowKeys,
-                  onChange: selectChanged
-                }"
-                :row-key="(record: DataType) => record.name"
-                :data-source="dataSource"
-                :columns="columns"
-                :scroll="{
-                  x: 'max-content'
-                }"
-                size="small"
-                :pagination="{
-                  current: operationForm.current,
-                  pageSize: operationForm.pageSize,
-                  total: operationForm.total,
-                  hideOnSinglePage: false,
-                  showSizeChanger: true
-                }"
-                :custom-row="
-                  (record: DataType) => {
-                    return {
-                      onContextmenu: (e: MouseEvent) => handleRightClickRow(e, record as DataType)
-                    };
-                  }
-                "
-                @change="
-                  (e: any) =>
-                    handleTableChange({ current: e.current || 0, pageSize: e.pageSize || 0 })
-                "
-              >
-                <template #bodyCell="{ column, record }">
-                  <template v-if="column.key === 'name'">
-                    <a-button
-                      type="link"
-                      class="file-name"
-                      @click="handleClickFile(record as DataType)"
-                    >
-                      <span class="mr-4">
-                        <component
-                          :is="getFileIcon(record.name, record.type)"
-                          style="font-size: 16px"
-                        />
-                      </span>
-                      {{ record.name }}
-                    </a-button>
-                  </template>
-                  <template v-if="column.key === 'action'">
-                    <a-dropdown v-if="isPhone">
-                      <template #overlay>
-                        <a-menu mode="vertical" :items="menuList(record as DataType)"></a-menu>
-                      </template>
-                      <a-button size="middle">
-                        {{ t("TXT_CODE_fe731dfc") }}
-                        <DownOutlined />
-                      </a-button>
-                    </a-dropdown>
-                    <a-space v-else>
-                      <a-tooltip
-                        v-for="(item, i) in (menuList(record as DataType) as any).filter(
-                          (menu: any) => !menu.children
-                        )"
-                        :key="i"
-                        :title="item.label"
-                      >
-                        <a-button
-                          :icon="item.icon"
-                          type="text"
-                          size="small"
-                          :style="item.style"
-                          @click="
-                            () => {
-                              oneSelected(record.name, record as DataType);
-                              item.onClick();
-                            }
-                          "
-                        >
-                        </a-button>
-                      </a-tooltip>
-                    </a-space>
-                  </template>
-                </template>
-              </a-table>
-            </a-spin>
+        <a-dropdown v-if="isMultiple">
+          <template #overlay>
+            <a-menu
+              mode="vertical"
+              :items="
+                menuList({
+                  name: '',
+                  type: 0,
+                  size: 0,
+                  time: '',
+                  mode: 0
+                })
+              "
+            />
           </template>
-        </CardPanel>
-      </a-col>
-    </a-row>
+          <a-button type="primary">
+            {{ t("TXT_CODE_5cb656b9") }}
+            <DownOutlined />
+          </a-button>
+        </a-dropdown>
+
+        <a-dropdown v-else>
+          <template #overlay>
+            <a-menu>
+              <a-menu-item key="newFile" @click="touchFile()">
+                {{ t("TXT_CODE_1e0b63b6") }}
+              </a-menu-item>
+              <a-menu-item key="newFolder" @click="touchFile(true)">
+                {{ t("TXT_CODE_cfc657db") }}
+              </a-menu-item>
+            </a-menu>
+          </template>
+          <a-button type="primary">
+            {{ t("TXT_CODE_b147fabc") }}
+            <DownOutlined />
+          </a-button>
+        </a-dropdown>
+      </div>
+    </section>
+
+    <!-- Single-row Path & Search Toolbar -->
+    <section class="ag-file-toolbar">
+      <div class="ag-path-cluster">
+        <a-select
+          v-if="isShowDiskList"
+          v-model:value="currentDisk"
+          class="ag-disk-select"
+          @change="toDisk(currentDisk)"
+        >
+          <a-select-option value="/">{{ t("TXT_CODE_28124988") }}</a-select-option>
+          <a-select-option v-for="disk in fileStatus?.disks" :key="disk" :value="disk">
+            {{ disk }}
+          </a-select-option>
+        </a-select>
+
+        <div v-if="!isEditingPath" class="ag-path-capsule" @click="enterEditPath">
+          <template v-for="(item, idx) in breadcrumbs" :key="item.path">
+            <button
+              type="button"
+              class="ag-path-seg"
+              @click.stop="handleChangeDir(item.path)"
+            >
+              {{ item.name }}
+            </button>
+            <span v-if="idx < breadcrumbs.length - 1" class="ag-path-sep">/</span>
+          </template>
+        </div>
+        <a-input
+          v-else
+          ref="pathInputRef"
+          v-model:value="tempPath"
+          class="ag-path-input"
+          @blur="submitPathEdit"
+          @keyup.enter="submitPathEdit"
+        />
+      </div>
+
+      <div class="ag-search-capsule">
+        <search-outlined class="ag-search-icon" />
+        <input
+          v-model.trim="operationForm.name"
+          type="text"
+          :placeholder="t('TXT_CODE_7cad42a5')"
+          @input="handleSearchChange()"
+        />
+      </div>
+    </section>
+
+    <!-- Main Frosted Glass File Workspace -->
+    <section
+      class="ag-file-surface"
+      :class="{ 'is-dragover': opacity }"
+      @dragover="handleDragover"
+      @dragleave="handleDragleave"
+      @drop="handleDrop"
+    >
+      <div v-if="uploadData.current" class="ag-transfer-box">
+        <div class="ag-transfer-head">
+          <span class="ag-transfer-name">
+            {{ `${uploadData.currentFile} ${uploadInstanceTag}`.trim() }}
+            <small>({{ uploadData.files[0] }}/{{ uploadData.files[1] }})</small>
+          </span>
+          <div class="ag-transfer-controls">
+            <div class="flex" style="gap: 3px">
+              <upload-task-progress
+                v-for="(uTask, i) in uploadService.task.filter((v) => v)"
+                :key="i"
+                :progress="uTask!.progress / (uTask!.rangeEnd - uTask!.rangeStart)"
+                :retries="uTask!.retries"
+              />
+            </div>
+            <caret-right-outlined
+              v-if="uploadData.suspending"
+              class="ag-transfer-icon"
+              @click="uploadService.unsuspend()"
+            />
+            <pause-outlined
+              v-else
+              class="ag-transfer-icon"
+              @click="uploadService.suspend()"
+            />
+            <close-outlined class="ag-transfer-icon" @click="uploadService.stop()" />
+          </div>
+        </div>
+        <div class="ag-transfer-bar">
+          <a-progress
+            :stroke-color="{ '0%': 'var(--blue)', '100%': 'var(--ok)' }"
+            :percent="uploadProgress"
+            :show-info="false"
+            class="no-animation"
+          />
+          <span class="ag-transfer-size">
+            {{ convertFileSize(uploadData.current![0].toString()) }} /
+            {{ convertFileSize(uploadData.current![1].toString()) }}
+          </span>
+        </div>
+      </div>
+
+      <div v-for="(dTask, index) in fileStatus?.downloadTasks" :key="index" class="ag-transfer-box">
+        <div class="ag-transfer-head">
+          <span class="ag-transfer-name">{{ dTask.path.split(/[\\/]/).pop() }}</span>
+          <close-outlined
+            v-if="dTask.status === 0"
+            class="ag-transfer-icon is-danger"
+            @click="stopDownloadFileFromUrl(dTask.taskId)"
+          />
+        </div>
+        <div class="ag-transfer-bar">
+          <a-progress
+            :stroke-color="{ '0%': 'var(--blue)', '100%': 'var(--ok)' }"
+            :percent="downloadProgress(dTask)"
+            :show-info="false"
+          />
+          <span class="ag-transfer-size">
+            {{ convertFileSize(dTask.current.toString()) }} /
+            {{ convertFileSize(dTask.total.toString()) }}
+          </span>
+        </div>
+      </div>
+
+      <div v-if="currentTabs.length > 0" class="ag-file-tabs">
+        <a-tabs
+          v-model:activeKey="activeTab"
+          type="editable-card"
+          @edit="onEditTabs"
+          @change="(key) => handleChangeTab(key as string)"
+        >
+          <a-tab-pane v-for="b in currentTabs" :key="b.key" :tab="b.name" :closable="true" />
+        </a-tabs>
+      </div>
+
+      <p
+        v-if="fileStatus?.instanceFileTask && fileStatus.instanceFileTask > 0"
+        class="ag-task-status"
+      >
+        <a-spin size="small" />
+        <span>{{ t("TXT_CODE_dd06dea2") + fileStatus?.instanceFileTask + t("TXT_CODE_3e959ce7") }}</span>
+      </p>
+
+      <a-spin :spinning="spinning">
+        <a-table
+          :row-selection="{
+            selectedRowKeys: selectedRowKeys,
+            onChange: selectChanged
+          }"
+          :row-key="(record: DataType) => record.name"
+          :data-source="dataSource"
+          :columns="columns"
+          :scroll="{ x: 'max-content' }"
+          size="middle"
+          :pagination="{
+            current: operationForm.current,
+            pageSize: operationForm.pageSize,
+            total: operationForm.total,
+            hideOnSinglePage: true,
+            showSizeChanger: true
+          }"
+          :custom-row="
+            (record: DataType) => {
+              return {
+                onContextmenu: (e: MouseEvent) => handleRightClickRow(e, record as DataType)
+              };
+            }
+          "
+          @change="
+            (e: any) =>
+              handleTableChange({ current: e.current || 0, pageSize: e.pageSize || 0 })
+          "
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'name'">
+              <button
+                type="button"
+                class="ag-file-link"
+                @click="handleClickFile(record as DataType)"
+              >
+                <span class="ag-file-icon" :class="{ 'is-dir': record.type === 0 }">
+                  <component :is="getFileIcon(record.name, record.type)" />
+                </span>
+                <span class="ag-file-name-text">{{ record.name }}</span>
+              </button>
+            </template>
+            <template v-if="column.key === 'action'">
+              <a-dropdown v-if="isPhone">
+                <template #overlay>
+                  <a-menu mode="vertical" :items="menuList(record as DataType)"></a-menu>
+                </template>
+                <a-button size="small">
+                  {{ t("TXT_CODE_fe731dfc") }}
+                  <DownOutlined />
+                </a-button>
+              </a-dropdown>
+              <div v-else class="ag-row-actions">
+                <a-tooltip
+                  v-for="(item, i) in (menuList(record as DataType) as any).filter(
+                    (menu: any) => !menu.children
+                  )"
+                  :key="i"
+                  :title="item.label"
+                >
+                  <a-button
+                    :icon="item.icon"
+                    type="text"
+                    size="small"
+                    class="ag-file-action-btn"
+                    :style="item.style"
+                    @click="
+                      () => {
+                        oneSelected(record.name, record as DataType);
+                        item.onClick();
+                      }
+                    "
+                  />
+                </a-tooltip>
+              </div>
+            </template>
+          </template>
+        </a-table>
+      </a-spin>
+    </section>
   </div>
 
   <a-modal
@@ -914,62 +886,323 @@ onUnmounted(() => {
 </template>
 
 <style lang="scss" scoped>
-.search-input {
-  transition: all 0.4s;
-  text-align: center;
-  width: 50%;
+.ag-file-page {
+  padding-top: 6px;
+  padding-bottom: 36px;
+  text-align: left;
 }
 
-.file-name {
-  color: inherit;
+.ag-page-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.ag-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ag-page-title {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(26px, 2.8vw, 33px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.ag-count-pill {
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ag-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ag-file-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ag-path-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.ag-disk-select {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.ag-path-capsule {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-card);
+  cursor: text;
+  transition: border-color 0.15s ease;
 
   &:hover {
-    color: var(--accent-color);
+    border-color: var(--border-hover);
   }
 }
 
-.upload-tip {
-  position: absolute;
-  right: 0;
-  left: 0;
-  top: 0;
-  bottom: 0;
-}
+.ag-path-seg {
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 
-@media (max-width: 992px) {
-  .search-input {
-    transition: all 0.4s;
-    text-align: center;
-    width: 100% !important;
+  &:hover {
+    background: var(--surface-soft);
+    color: var(--text);
   }
 }
 
-.search-input:hover {
-  width: 100%;
+.ag-path-sep {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  opacity: 0.6;
+  user-select: none;
 }
 
-.file-breadcrumbs {
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+.ag-path-input {
   flex: 1;
+  font-family: var(--font-mono);
+}
 
-  .file-breadcrumbs-item {
-    padding: 8px;
-    cursor: pointer;
-    display: inline-block;
-    transition: all 0.4s;
-    min-width: 32px;
-    text-align: center;
+.ag-search-capsule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-card);
+  flex: 0 1 260px;
+  min-width: 190px;
+
+  &:focus-within {
+    border-color: var(--border-hover);
+    background: var(--surface-solid);
   }
 
-  .file-breadcrumbs-item:hover {
-    background-color: var(--surface-hover);
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+
+    &::placeholder {
+      color: var(--text-3);
+    }
   }
 }
 
-.file-breadcrumbs-input {
-  flex: 1;
-  border-radius: 8px;
+.ag-search-icon {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.ag-file-surface {
+  border-radius: var(--radius-surface);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+  padding: 16px 20px 20px;
+  transition: opacity 0.16s ease, border-color 0.16s ease;
+
+  &.is-dragover {
+    opacity: 0.65;
+    border-style: dashed;
+    border-color: var(--blue);
+  }
+}
+
+.ag-file-tabs {
+  margin-bottom: 10px;
+}
+
+.ag-transfer-box {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.ag-transfer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.ag-transfer-name {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  small {
+    margin-left: 6px;
+    font-family: var(--font-mono);
+    color: var(--text-3);
+  }
+}
+
+.ag-transfer-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ag-transfer-icon {
+  cursor: pointer;
+  color: var(--text-2);
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &.is-danger {
+    color: var(--danger);
+  }
+}
+
+.ag-transfer-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  :deep(.ant-progress) {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+.ag-transfer-size {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.ag-task-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--blue);
+  font-size: 12.5px;
+}
+
+.ag-file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.14s ease;
+
+  &:hover {
+    color: var(--blue);
+  }
+}
+
+.ag-file-icon {
+  display: inline-flex;
+  font-size: 16px;
+  color: var(--text-3);
+
+  &.is-dir {
+    color: var(--blue);
+  }
+}
+
+.ag-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ag-file-action-btn {
+  border-radius: var(--radius-pill) !important;
+  color: var(--text-2);
+
+  &:hover {
+    background: var(--surface-soft) !important;
+    color: var(--text);
+  }
+}
+
+@media (max-width: 760px) {
+  .ag-search-capsule {
+    flex: 1 1 100%;
+  }
+
+  .ag-file-surface {
+    padding: 12px;
+  }
 }
 
 @media (max-width: 350px) {

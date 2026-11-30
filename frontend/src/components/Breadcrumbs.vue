@@ -51,40 +51,50 @@ const items = computed<BreadcrumbItem[]>(() => {
 </script>
 
 <template>
-  <div class="breadcrumbs">
-    <a-breadcrumb>
-      <a-breadcrumb-item v-for="item in items" :key="item.title">
-        <a v-if="!item.disabled" :href="item.href">{{ item.title }}</a>
-        <span v-else>{{ item.title }}</span>
-      </a-breadcrumb-item>
-    </a-breadcrumb>
-  </div>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <template v-for="(item, idx) in items" :key="item.title">
+      <a v-if="!item.disabled" :href="item.href" class="ag-crumb-link">{{ item.title }}</a>
+      <span v-else class="ag-crumb-current">{{ item.title }}</span>
+      <span v-if="idx < items.length - 1" class="ag-crumb-sep" aria-hidden="true">/</span>
+    </template>
+  </nav>
 </template>
 
 <style lang="scss" scoped>
 .breadcrumbs {
-  min-height: 48px;
-  font-size: 13px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 12px 0 8px;
-  color: var(--text-secondary);
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0 4px;
+  font-size: 12.5px;
+  color: var(--text-3);
 }
 
-.breadcrumbs :deep(.ant-breadcrumb) {
-  font-size: 13px;
+.ag-crumb-link {
+  color: var(--text-2);
+  text-decoration: none;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
 }
 
-.breadcrumbs :deep(.ant-breadcrumb a) {
-  color: var(--text-secondary);
+.ag-crumb-current {
+  color: var(--text);
+  font-weight: 550;
+  padding: 3px 4px;
 }
 
-.breadcrumbs :deep(.ant-breadcrumb a:hover) {
-  color: var(--accent-color);
-}
-
-.breadcrumbs :deep(.ant-breadcrumb-separator) {
-  color: var(--text-muted);
+.ag-crumb-sep {
+  color: var(--text-3);
+  opacity: 0.55;
+  user-select: none;
 }
 </style>

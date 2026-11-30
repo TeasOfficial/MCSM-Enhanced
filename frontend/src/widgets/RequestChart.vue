@@ -72,16 +72,19 @@ watch(
   box-shadow: var(--shadow-card);
 
   :deep(.card-panel-content) {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-height: 0;
   }
 
   &__body {
     display: flex;
+    flex: 1;
     height: 100%;
     min-height: 0;
     flex-direction: column;
-    padding: 14px 16px 9px;
+    padding: 18px 20px 14px;
   }
 
   &__head {
@@ -90,33 +93,38 @@ watch(
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 8px;
-    color: var(--text-color);
-    font-size: 13px;
-    font-weight: 650;
+    padding-bottom: 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   &__live {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    color: var(--text-muted);
-    font-size: 10.5px;
-    font-weight: 550;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-soft);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
 
     i {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--ok-color);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok-color) 12%, transparent);
+      background: var(--ok);
     }
   }
 
   &__canvas {
     flex: 1;
     width: 100%;
-    min-height: 120px;
+    height: 180px;
+    min-height: 180px;
   }
 }
 </style>

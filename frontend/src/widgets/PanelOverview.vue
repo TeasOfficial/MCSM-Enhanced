@@ -10,13 +10,11 @@ import {
   ClockCircleOutlined,
   CloudServerOutlined,
   CodeOutlined,
-  DatabaseOutlined,
   DesktopOutlined,
   GlobalOutlined,
   LaptopOutlined,
   LockOutlined,
   SafetyCertificateOutlined,
-  ThunderboltOutlined,
   UserOutlined
 } from "@ant-design/icons-vue";
 import type { Component } from "vue";
@@ -180,65 +178,57 @@ const overviewList = computed(() => {
     <CardPanel style="height: 100%">
       <template #title>{{ card.title }}</template>
       <template #body>
-        <a-row :gutter="[24, 24]">
-          <a-col
+        <div class="ag-spec-grid">
+          <div
             v-for="(item, index) in overviewList"
             :key="`${item.title}-${index}`"
-            :span="12"
-            :md="12"
-            :lg="6"
+            class="ag-spec-cell"
           >
-            <!-- Memory: progress bar + percent and value -->
-            <div v-if="item.type === 'memory'" class="overview-item overview-item--progress">
-              <div class="overview-item__title">
-                <DatabaseOutlined class="overview-item__icon" />
-                <span style="opacity: 0.7">{{ item.title }}</span>
-              </div>
+            <!-- Memory -->
+            <div v-if="item.type === 'memory'" class="overview-item">
+              <div class="overview-item__title">{{ item.title }}</div>
               <div class="overview-item__value">
                 <span class="overview-item__percent">
                   {{ item.total > 0 ? Math.round((item.used / item.total) * 100) : 0 }}%
                 </span>
                 <span class="overview-item__unit">
-                  {{ item.used.toFixed(1) }} GB / {{ item.total.toFixed(1) }} GB
+                  {{ item.used.toFixed(1) }} / {{ item.total.toFixed(1) }} GB
+                </span>
+              </div>
+              <div class="overview-item__track" aria-hidden="true">
+                <i
+                  :style="{
+                    width: `${item.total > 0 ? Math.min(100, Math.round((item.used / item.total) * 100)) : 0}%`
+                  }"
+                />
+              </div>
+            </div>
+
+            <!-- CPU -->
+            <div v-else-if="item.type === 'cpu'" class="overview-item">
+              <div class="overview-item__title">{{ item.title }}</div>
+              <div class="overview-item__value">
+                <span class="overview-item__percent">{{ item.percent }}%</span>
+              </div>
+              <div class="overview-item__track" aria-hidden="true">
+                <i :style="{ width: `${Math.min(100, Math.max(0, item.percent))}%` }" />
+              </div>
+            </div>
+
+            <!-- Load Average -->
+            <div v-else-if="item.type === 'loadavg'" class="overview-item overview-item--loadavg">
+              <div class="overview-item__title">{{ item.title }}</div>
+              <div class="loadavg-pills">
+                <span v-for="(v, i) in item.values" :key="i" class="loadavg-pill">
+                  {{ v.toFixed(2) }}
                 </span>
               </div>
             </div>
 
-            <!-- CPU: progress bar + percent and value -->
-            <div v-else-if="item.type === 'cpu'" class="overview-item overview-item--progress">
-              <div class="overview-item__title">
-                <ThunderboltOutlined class="overview-item__icon" />
-                <span style="opacity: 0.7">{{ item.title }}</span>
-              </div>
-
-              <div class="overview-item__value">
-                <span class="overview-item__percent">{{ item.percent }}%</span>
-              </div>
-            </div>
-
-            <!-- Load Average: three tags with separator -->
-            <div v-else-if="item.type === 'loadavg'" class="overview-item overview-item--loadavg">
-              <div class="overview-item__title">
-                <ThunderboltOutlined class="overview-item__icon" />
-                <span style="opacity: 0.7">{{ item.title }}</span>
-              </div>
-              <div class="loadavg-tags">
-                <template v-for="(v, i) in item.values" :key="i">
-                  <a-tag
-                    :color="i === 0 ? 'green' : i === 1 ? 'gold' : 'volcano'"
-                    class="loadavg-tag"
-                  >
-                    {{ v.toFixed(2) }}
-                  </a-tag>
-                  <span v-if="i < item.values.length - 1" class="loadavg-sep">·</span>
-                </template>
-              </div>
-            </div>
-
-            <!-- Other: icon + text -->
-            <DataStatistic v-else :title="item.title" :value="item.value" :icon="item.icon" />
-          </a-col>
-        </a-row>
+            <!-- Other -->
+            <DataStatistic v-else :title="item.title" :value="item.value" />
+          </div>
+        </div>
       </template>
     </CardPanel>
   </div>
@@ -249,19 +239,26 @@ const overviewList = computed(() => {
   height: 100%;
 }
 
+.ag-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 28px;
+}
+
+.ag-spec-cell {
+  min-width: 0;
+  padding-top: 2px;
+}
+
 .overview-item {
   &__title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-secondary);
-    font-size: var(--font-body);
-    margin-bottom: 8px;
-
-    .overview-item__icon {
-      font-size: 16px;
-      color: var(--color-primary);
-    }
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__value {
@@ -269,9 +266,10 @@ const overviewList = computed(() => {
     flex-wrap: wrap;
     align-items: baseline;
     gap: 8px;
-    margin-top: 8px;
-    color: var(--text-color);
-    font-size: var(--font-h5);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-variant-numeric: tabular-nums;
 
     .overview-item__percent {
       font-weight: 600;
@@ -279,40 +277,52 @@ const overviewList = computed(() => {
     }
 
     .overview-item__unit {
-      opacity: 0.9;
+      color: var(--text-3);
+      font-size: 12px;
     }
   }
 
-  &--progress {
-    .ant-progress {
-      margin-bottom: 0;
-    }
+  &__track {
+    margin-top: 8px;
+    height: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--border);
+    overflow: hidden;
 
-    :deep(.ant-progress-outer),
-    :deep(.ant-progress-inner) {
-      border-radius: 8px;
+    i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--blue);
+      transition: width 0.25s ease;
     }
   }
 
   &--loadavg {
-    .loadavg-tags {
+    .loadavg-pills {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      margin-top: 4px;
-
-      .loadavg-tag {
-        margin: 0;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .loadavg-sep {
-        color: var(--text-secondary);
-        font-size: 12px;
-        margin: 0 2px;
-      }
     }
+
+    .loadavg-pill {
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+@media (max-width: 992px) {
+  .ag-spec-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
   }
 }
 </style>

@@ -1,5 +1,4 @@
-import { openMarketDialog } from "@/components/fc";
-import { ROLE, router, type RouterMetaInfo } from "@/config/router";
+import { router, type RouterMetaInfo } from "@/config/router";
 import { useAppRouters } from "@/hooks/useAppRouters";
 import { t } from "@/lang/i18n";
 import { logoutUser } from "@/services/apis/index";
@@ -18,7 +17,6 @@ import {
   LogoutOutlined,
   RedoOutlined,
   SaveOutlined,
-  ShopOutlined,
   UserOutlined
 } from "@ant-design/icons-vue";
 import { message, Modal, notification } from "ant-design-vue";
@@ -88,25 +86,27 @@ export function useHeaderMenus() {
   };
 
   const menus = computed(() => {
+    const seenPaths = new Set<string>();
     const routeEntries = router
       .getRoutes()
       .filter((v) => {
         if (v.path === "/" || !v.name) return false;
+        if (seenPaths.has(v.path)) return false;
         const metaInfo = v.meta as RouterMetaInfo;
         if (metaInfo.condition && !metaInfo.condition()) {
           return false;
         }
-        if (containerState.isDesignMode) {
-          return metaInfo.onlyDisplayEditMode || metaInfo.mainMenu;
+        const visible = containerState.isDesignMode
+          ? Boolean(metaInfo.onlyDisplayEditMode || metaInfo.mainMenu)
+          : isAdmin.value
+            ? metaInfo.mainMenu === true && metaInfo.onlyDisplayEditMode !== true
+            : metaInfo.mainMenu === true &&
+              isLogged.value &&
+              Number(appState.userInfo?.permission) >= Number(metaInfo.permission);
+        if (visible) {
+          seenPaths.add(v.path);
         }
-        if (isAdmin.value) {
-          return metaInfo.mainMenu === true && metaInfo.onlyDisplayEditMode !== true;
-        }
-        return (
-          metaInfo.mainMenu === true &&
-          isLogged.value &&
-          Number(appState.userInfo?.permission) >= Number(metaInfo.permission)
-        );
+        return visible;
       })
       .map((r) => ({
         name: r.name,
@@ -117,16 +117,14 @@ export function useHeaderMenus() {
       }));
 
     if (isAdmin.value) {
-      routeEntries.splice(1, 0, {
-        name: t("TXT_CODE_27594db8"),
-        path: "/market",
-        icon: ShopOutlined,
-        meta: {
-          mainMenu: true,
-          permission: ROLE.ADMIN,
-          onclick: () => openMarketDialog().catch(() => undefined)
-        },
-        customClass: []
+      const preferredOrder = ["/instances", "/overview", "/market", "/node", "/users", "/settings"];
+      routeEntries.sort((a, b) => {
+        const ia = preferredOrder.indexOf(a.path);
+        const ib = preferredOrder.indexOf(b.path);
+        if (ia === -1 && ib === -1) return 0;
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
       });
     }
 

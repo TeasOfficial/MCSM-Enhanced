@@ -12,10 +12,9 @@ defineProps<{
 <template>
   <div class="container">
     <div class="title">
-      <component :is="icon" v-if="icon" class="title-icon" />
-      <span style="opacity: 0.7">{{ title }}</span>
+      <span>{{ title }}</span>
     </div>
-    <div class="content">
+    <div class="content" :title="value">
       {{ value }}
     </div>
   </div>
@@ -23,22 +22,27 @@ defineProps<{
 
 <style lang="scss" scoped>
 .container {
-  .title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-secondary);
-    font-size: var(--font-body);
-    margin-bottom: 8px;
+  min-width: 0;
 
-    .title-icon {
-      font-size: 16px;
-      color: var(--color-primary);
-    }
+  .title {
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
+
   .content {
-    color: var(--text-color);
-    font-size: var(--font-h5);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 </style>

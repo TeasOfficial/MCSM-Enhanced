@@ -21,15 +21,11 @@ import { reportErrorMsg } from "@/tools/validator";
 import type { LayoutCard } from "@/types";
 import { INSTANCE_CRASH_TIMEOUT, INSTANCE_STATUS } from "@/types/const";
 import {
-  CheckCircleOutlined,
   CloseOutlined,
   CloudDownloadOutlined,
-  CloudServerOutlined,
   DownOutlined,
-  InfoCircleOutlined,
   InteractionOutlined,
   LaptopOutlined,
-  LoadingOutlined,
   MoneyCollectOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
@@ -262,106 +258,91 @@ onUnmounted(() => {
 
 <template>
   <!-- Terminal Page View -->
-  <div v-if="innerTerminalType">
-    <div class="mb-24">
-      <BetweenMenus>
-        <template #left>
-          <div class="align-center">
-            <a-typography-title class="mb-0 mr-12" :level="4">
-              <CloudServerOutlined />
-              <span class="ml-6"> {{ getInstanceName }} </span>
-            </a-typography-title>
-            <a-typography-paragraph v-if="!isPhone" class="mb-0 ml-4">
-              <span class="ml-6">
-                <a-tag v-if="isRunning" color="green">
-                  <CheckCircleOutlined />
-                  {{ instanceStatusText }}
-                </a-tag>
-                <a-tag v-else-if="isBuys" color="red">
-                  <LoadingOutlined />
-                  {{ instanceStatusText }}
-                </a-tag>
-                <a-tag v-else-if="instanceStatusText">
-                  <InfoCircleOutlined />
-                  {{ instanceStatusText }}
-                </a-tag>
-              </span>
+  <div v-if="innerTerminalType" class="ag-terminal-page">
+    <section class="ag-terminal-hero">
+      <div class="ag-terminal-hero-lead">
+        <div class="ag-terminal-title-row">
+          <h1 class="ag-terminal-title">{{ getInstanceName }}</h1>
+          <span
+            v-if="instanceStatusText"
+            class="ag-status-pill"
+            :class="{
+              'is-running': isRunning,
+              'is-busy': isBuys,
+              'is-stopped': !isRunning && !isBuys
+            }"
+          >
+            <i class="ag-status-dot" />
+            {{ instanceStatusText }}
+          </span>
+          <span v-if="instanceTypeText" class="ag-type-pill">
+            {{ instanceTypeText }}
+          </span>
+          <a-tooltip v-if="instanceInfo?.watcher && instanceInfo?.watcher > 1 && !isPhone">
+            <template #title>{{ t("TXT_CODE_4a37ec9c") }}</template>
+            <span class="ag-type-pill ag-mono">
+              <LaptopOutlined />
+              {{ instanceInfo?.watcher }}
+            </span>
+          </a-tooltip>
+        </div>
+      </div>
 
-              <a-tag v-if="instanceTypeText" color="purple"> {{ instanceTypeText }} </a-tag>
-
-              <span
-                v-if="instanceInfo?.watcher && instanceInfo?.watcher > 1 && !isPhone"
-                class="ml-16"
-              >
-                <a-tooltip>
-                  <template #title>
-                    {{ t("TXT_CODE_4a37ec9c") }}
-                  </template>
-                  <LaptopOutlined />
-                </a-tooltip>
-                <span class="ml-6" style="opacity: 0.8">
-                  {{ instanceInfo?.watcher }}
-                </span>
-              </span>
-            </a-typography-paragraph>
-          </div>
-        </template>
-        <template #right>
-          <div v-if="!isPhone">
-            <template v-for="item in [...quickOperations, ...instanceOperations]" :key="item.title">
+      <div class="ag-terminal-actions">
+        <template v-if="!isPhone">
+          <template v-for="item in [...quickOperations, ...instanceOperations]" :key="item.title">
+            <a-button
+              v-if="item.noConfirm"
+              :type="item.class === 'button-color-success' ? 'primary' : 'default'"
+              :danger="item.type === 'danger'"
+              :disabled="isOpenInstanceLoading"
+              @click="item.click"
+            >
+              <component :is="item.icon" />
+              {{ item.title }}
+            </a-button>
+            <a-popconfirm
+              v-else
+              :key="item.title"
+              :title="t('TXT_CODE_276756b2')"
+              @confirm="item.click"
+            >
               <a-button
-                v-if="item.noConfirm"
-                class="ml-8"
-                :class="item.class ? item.class : ''"
+                :type="item.class === 'button-color-success' ? 'primary' : 'default'"
                 :danger="item.type === 'danger'"
-                :disabled="isOpenInstanceLoading"
-                @click="item.click"
               >
                 <component :is="item.icon" />
                 {{ item.title }}
               </a-button>
-              <a-popconfirm
-                v-else
-                :key="item.title"
-                :title="t('TXT_CODE_276756b2')"
-                @confirm="item.click"
-              >
-                <a-button
-                  class="ml-8"
-                  :danger="item.type === 'danger'"
-                  :class="item.class ? item.class : ''"
-                >
-                  <component :is="item.icon" />
-                  {{ item.title }}
-                </a-button>
-              </a-popconfirm>
-            </template>
-          </div>
-
-          <a-dropdown v-else>
-            <template #overlay>
-              <a-menu>
-                <a-menu-item
-                  v-for="item in [...quickOperations, ...instanceOperations]"
-                  :key="item.title"
-                  @click="item.click"
-                >
-                  <component :is="item.icon" />
-                  {{ item.title }}
-                </a-menu-item>
-              </a-menu>
-            </template>
-            <a-button type="primary">
-              {{ t("TXT_CODE_fe731dfc") }}
-              <DownOutlined />
-            </a-button>
-          </a-dropdown>
+            </a-popconfirm>
+          </template>
         </template>
-      </BetweenMenus>
-    </div>
-    <div class="mb-10 justify-end">
+
+        <a-dropdown v-else>
+          <template #overlay>
+            <a-menu>
+              <a-menu-item
+                v-for="item in [...quickOperations, ...instanceOperations]"
+                :key="item.title"
+                @click="item.click"
+              >
+                <component :is="item.icon" />
+                {{ item.title }}
+              </a-menu-item>
+            </a-menu>
+          </template>
+          <a-button type="primary">
+            {{ t("TXT_CODE_fe731dfc") }}
+            <DownOutlined />
+          </a-button>
+        </a-dropdown>
+      </div>
+    </section>
+
+    <div class="ag-terminal-telemetry">
       <TerminalTopTags :info="instanceInfo?.info" :is-stopped="isStopped" />
     </div>
+
     <TerminalCore
       v-if="instanceId && daemonId"
       :use-terminal-hook="terminalHook"
@@ -374,23 +355,18 @@ onUnmounted(() => {
   <!-- Other Page View -->
   <CardPanel v-else class="containerWrapper" style="height: 100%">
     <template #title>
-      <CloudServerOutlined />
-      <span class="ml-8"> {{ getInstanceName }} </span>
-      <span class="ml-8">
-        <a-tag v-if="isRunning" color="green">
-          <CheckCircleOutlined />
+      <div class="ag-compact-title">
+        <span>{{ getInstanceName }}</span>
+        <span
+          v-if="instanceStatusText"
+          class="ag-status-pill"
+          :class="{ 'is-running': isRunning, 'is-busy': isBuys }"
+        >
+          <i class="ag-status-dot" />
           {{ instanceStatusText }}
-        </a-tag>
-        <a-tag v-else-if="isBuys" color="red">
-          <LoadingOutlined />
-          {{ instanceStatusText }}
-        </a-tag>
-        <a-tag v-else>
-          <InfoCircleOutlined />
-          {{ instanceStatusText }}
-        </a-tag>
-        <a-tag color="purple"> {{ instanceTypeText }} </a-tag>
-      </span>
+        </span>
+        <span v-if="instanceTypeText" class="ag-type-pill">{{ instanceTypeText }}</span>
+      </div>
     </template>
     <template #operator>
       <span
@@ -417,7 +393,7 @@ onUnmounted(() => {
       </a-dropdown>
     </template>
     <template #body>
-      <div class="mb-6">
+      <div class="mb-10">
         <TerminalTopTags :info="instanceInfo?.info" :is-stopped="isStopped" />
       </div>
       <TerminalCore
@@ -430,3 +406,107 @@ onUnmounted(() => {
     </template>
   </CardPanel>
 </template>
+
+<style lang="scss" scoped>
+.ag-terminal-page {
+  text-align: left;
+}
+
+.ag-terminal-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ag-terminal-hero-lead {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.ag-terminal-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ag-terminal-title {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(24px, 2.8vw, 32px);
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.ag-compact-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ag-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 550;
+
+  &.is-running {
+    background: color-mix(in srgb, var(--ok) 13%, transparent);
+    border-color: color-mix(in srgb, var(--ok) 25%, transparent);
+    color: var(--ok);
+  }
+
+  &.is-busy {
+    background: color-mix(in srgb, var(--warn) 14%, transparent);
+    border-color: color-mix(in srgb, var(--warn) 28%, transparent);
+    color: var(--warn);
+  }
+}
+
+.ag-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.ag-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+
+  &.ag-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.ag-terminal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.ag-terminal-telemetry {
+  margin-bottom: 14px;
+}
+</style>

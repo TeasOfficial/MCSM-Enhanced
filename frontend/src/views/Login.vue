@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { LayoutCard } from "@/types";
-import { useAppConfigStore } from "@/stores/useAppConfigStore";
 import { t } from "@/lang/i18n";
+import { useAppConfigStore } from "@/stores/useAppConfigStore";
+import type { LayoutCard } from "@/types";
 import LoginCard from "@/widgets/LoginCard.vue";
+import { computed } from "vue";
 import { useScreen } from "../hooks/useScreen";
 import LayoutContainer from "./LayoutContainer.vue";
 
@@ -11,7 +12,12 @@ defineProps<{
 }>();
 
 const { isPhone } = useScreen();
-const { loginLayout, sidebarPosition } = useAppConfigStore();
+const { loginLayout, isDarkTheme, toggleLightDark, logoImage, hasCustomLogo } =
+  useAppConfigStore();
+
+const themePillLabel = computed(() =>
+  isDarkTheme.value ? `☾ ${t("TXT_CODE_ag.darkShort")}` : `☀ ${t("TXT_CODE_ag.lightShort")}`
+);
 
 const skeletonConfigs = [
   { span: 6, rows: 4 },
@@ -20,54 +26,70 @@ const skeletonConfigs = [
   { span: 6, rows: 4 },
   { span: 24, rows: 9 },
   { span: 8, rows: 6 },
-  { span: 16, rows: 6 },
-  { span: 8, rows: 6 },
   { span: 16, rows: 6 }
 ];
 </script>
 
 <template>
-  <div
-    v-if="loginLayout === 'page'"
-    class="login-full-page"
-    :class="{ 'is-top-layout': sidebarPosition === 'right' }"
-  >
-    <aside class="login-full-sidebar">
-      <div class="login-full-brand">
-        <span class="login-full-brand-mark"></span>
-        <span>MCSMANAGER</span>
-      </div>
-      <div class="login-full-copy">
-        <h1>{{ t("TXT_CODE_LOGIN_FULL_HEADLINE") }}</h1>
-        <p>{{ t("TXT_CODE_LOGIN_FULL_DESCRIPTION") }}</p>
-        <ul>
-          <li>{{ t("TXT_CODE_LOGIN_FULL_POINT_INSTANCES") }}</li>
-          <li>{{ t("TXT_CODE_LOGIN_FULL_POINT_FILES") }}</li>
-        </ul>
-      </div>
-      <div class="login-full-status">
-        <span></span>
-        {{ t("TXT_CODE_LOGIN_FULL_STATUS") }}
-      </div>
-    </aside>
-    <main class="login-full-main">
-      <header class="login-full-header">
-        <span class="login-mobile-brand">
-          <span class="login-full-brand-mark"></span>
-          <span>MCSMANAGER</span>
+  <div v-if="loginLayout === 'page'" class="ag-login-page">
+    <header class="ag-login-header">
+      <div class="ag-login-brand">
+        <span class="ag-login-logo">
+          <img v-if="hasCustomLogo" :src="logoImage" alt="MCSManager" class="ag-custom-logo" />
+          <svg v-else width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M4.5 19.5L11.2 4.8C11.55 4.05 12.45 4.05 12.8 4.8L19.5 19.5"
+              stroke="url(#agLoginGrad)"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            />
+            <path
+              d="M8.5 14.5C10.5 13 13.5 13 15.5 14.5"
+              stroke="url(#agLoginGrad)"
+              stroke-width="2.4"
+              stroke-linecap="round"
+            />
+            <defs>
+              <linearGradient
+                id="agLoginGrad"
+                x1="4"
+                y1="4"
+                x2="20"
+                y2="20"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stop-color="#4285F4" />
+                <stop offset="0.5" stop-color="#34A853" />
+                <stop offset="1" stop-color="#FBBC05" />
+              </linearGradient>
+            </defs>
+          </svg>
         </span>
-        <span>{{ card?.title || "MCSManager Panel" }}</span>
-        <span class="login-full-header-status">
+        <span>MCSManager</span>
+      </div>
+
+      <div class="ag-login-header-right">
+        <span class="ag-login-status-pill">
+          <span class="ag-login-dot" />
           {{ t("TXT_CODE_LOGIN_FULL_HEADER_STATUS") }}
         </span>
-      </header>
-      <div class="login-full-content">
-        <div class="login-full-card">
-          <LoginCard :card="card"></LoginCard>
-        </div>
+        <button type="button" class="ag-login-theme-pill" @click="toggleLightDark">
+          {{ themePillLabel }}
+        </button>
       </div>
-    </main>
+    </header>
+
+    <div class="ag-login-stage">
+      <div class="ag-login-copy">
+        <h1>{{ t("TXT_CODE_LOGIN_FULL_HEADLINE") }}</h1>
+        <p>{{ t("TXT_CODE_LOGIN_FULL_DESCRIPTION") }}</p>
+      </div>
+      <div class="ag-login-card-wrap">
+        <LoginCard :card="card" />
+      </div>
+    </div>
   </div>
+
   <div v-else-if="!isPhone">
     <div class="main-layout-container">
       <a-row :gutter="[24, 24]">
@@ -82,201 +104,160 @@ const skeletonConfigs = [
     </div>
     <div class="login-page-container">
       <div class="login-page-body">
-        <LayoutContainer></LayoutContainer>
+        <LayoutContainer />
       </div>
     </div>
   </div>
-  <div v-else>
-    <LoginCard></LoginCard>
+
+  <div v-else class="ag-login-mobile-fallback">
+    <LoginCard :card="card" />
   </div>
 </template>
 
 <style lang="scss" scoped>
-.login-full-page {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  overflow: auto;
-  background: var(--background-color);
-  animation: login-page-in 0.3s ease-out both;
-}
-
-.login-full-sidebar {
+.ag-login-page {
   position: relative;
+  z-index: 10;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
-  padding: 18px 14px;
-  background: var(--sidebar-bg);
-  color: var(--sidebar-text);
+  animation: login-page-in 0.28s ease-out both;
 }
 
-.login-full-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 8px;
-  color: var(--sidebar-text-strong);
-  font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
-}
-
-.login-full-brand-mark {
-  width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
-  border: 2px solid currentColor;
-  border-radius: var(--radius-chip);
-  background:
-    linear-gradient(var(--accent-color), var(--accent-color)) 4px 4px / 5px 5px no-repeat,
-    linear-gradient(var(--accent-color), var(--accent-color)) 13px 4px / 5px 5px no-repeat,
-    linear-gradient(var(--accent-color), var(--accent-color)) 4px 13px / 14px 5px no-repeat;
-}
-
-.login-full-copy {
-  margin-top: 14vh;
-  padding: 0 10px;
-
-  h1 {
-    margin: 0 0 14px;
-    color: var(--sidebar-text-strong);
-    font-size: 24px;
-    line-height: 1.35;
-  }
-
-  p {
-    margin: 0 0 22px;
-    color: var(--sidebar-text-muted);
-    font-size: 13px;
-    line-height: 1.7;
-  }
-
-  ul {
-    display: grid;
-    gap: 12px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li {
-    position: relative;
-    padding-left: 18px;
-    color: var(--sidebar-text);
-    font-size: 13px;
-
-    &::before {
-      position: absolute;
-      top: 7px;
-      left: 0;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent-color);
-      content: "";
-    }
-  }
-}
-
-.login-full-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  padding: 12px 10px;
-  border-top: 1px solid var(--sidebar-border);
-  color: var(--sidebar-text-muted);
-  font-size: 12px;
-
-  span {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--color-success);
-  }
-}
-
-.login-full-main {
-  display: flex;
-  min-width: 0;
-  min-height: 100svh;
-  flex-direction: column;
-}
-
-.login-full-header {
+.ag-login-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex: 0 0 60px;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--surface-color);
-  color: var(--text-secondary);
-  font-size: 13px;
+  gap: 16px;
+  width: 100%;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+  padding: 18px 32px;
 }
 
-.login-full-header-status {
-  padding: 7px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background: var(--surface-muted);
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-.login-mobile-brand {
-  display: none;
+.ag-login-brand {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: var(--text-color);
-  font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  gap: 10px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-.login-full-content {
+.ag-login-logo {
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
-  flex: 1;
-  padding: 32px 20px;
 }
 
-.login-full-card {
-  width: min(100%, 460px);
-  animation: login-card-in 0.38s ease-out 0.06s both;
+.ag-custom-logo {
+  height: 22px;
+  width: auto;
+  object-fit: contain;
 }
 
-.login-full-page :deep(.login-panel) {
-  border-radius: var(--radius-surface);
-  min-height: 348px;
-}
-
-.login-full-page.is-top-layout {
-  grid-template-columns: 1fr;
-}
-
-.login-full-page.is-top-layout .login-full-sidebar {
-  display: none;
-}
-
-.login-full-page.is-top-layout .login-mobile-brand {
+.ag-login-header-right {
   display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.login-full-page.is-top-layout .login-full-header > span:nth-child(2) {
-  display: none;
+.ag-login-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.ag-login-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ok);
+}
+
+.ag-login-theme-pill {
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
+}
+
+.ag-login-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 20px 20px 56px;
+}
+
+.ag-login-copy {
+  text-align: center;
+  max-width: 600px;
+
+  h1 {
+    margin: 0 0 10px;
+    color: var(--text);
+    font-size: 32px;
+    font-weight: 550;
+    letter-spacing: -0.04em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+}
+
+.ag-login-card-wrap {
+  width: min(100%, 440px);
+  animation: login-card-in 0.34s var(--motion-ease) 0.04s both;
+}
+
+.ag-login-page :deep(.login-panel) {
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-lift);
+}
+
+.ag-login-mobile-fallback {
+  padding: 24px 16px;
 }
 
 @keyframes login-page-in {
   from {
     opacity: 0;
   }
-
   to {
     opacity: 1;
   }
@@ -285,80 +266,43 @@ const skeletonConfigs = [
 @keyframes login-card-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-@media (max-width: 980px) {
-  .login-full-page {
-    grid-template-columns: 1fr;
+@media (max-width: 640px) {
+  .ag-login-header {
+    padding: 14px 16px;
   }
 
-  .login-full-sidebar {
+  .ag-login-status-pill {
     display: none;
   }
 
-  .login-mobile-brand {
-    display: flex;
-  }
-
-  .login-full-header > span:nth-child(2) {
-    display: none;
-  }
-}
-
-@media (max-width: 576px) {
-  .login-full-header {
-    padding: 0 14px;
-  }
-
-  .login-full-header-status {
-    display: none;
-  }
-
-  .login-full-content {
-    place-items: start center;
-    padding: 32px 14px 24px;
+  .ag-login-copy h1 {
+    font-size: 26px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-full-page,
-  .login-full-card {
+  .ag-login-page,
+  .ag-login-card-wrap {
     animation: none;
   }
 }
 </style>
 
 <style lang="scss">
-@keyframes scaleAnimation {
-  0% {
-    transform: scale(1);
-  }
-  20% {
-    transform: scale(0.9);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-
 .login-page-container {
   position: fixed;
-  left: 0px;
-  right: 0px;
-  bottom: 0px;
-  top: 0px;
-
+  inset: 0;
   background-color: var(--login-overlay-bg);
-  backdrop-filter: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   transition: background-color 0.2s ease;
   overflow-y: auto;
   overflow-x: hidden;
@@ -370,13 +314,11 @@ const skeletonConfigs = [
     margin: 0 auto;
     height: 100%;
     position: relative;
+
     .main-flex-center {
       margin-top: 0 !important;
       position: absolute;
-      left: 0px;
-      right: 0px;
-      bottom: 0px;
-      top: 0px;
+      inset: 0;
       display: flex;
       justify-content: center;
       align-items: center;

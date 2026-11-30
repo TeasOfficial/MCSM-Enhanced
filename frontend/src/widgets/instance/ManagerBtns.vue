@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import InnerCard from "@/components/InnerCard.vue";
-import ResponsiveLayoutGroup from "@/components/ResponsiveLayoutGroup.vue";
 import { useAppRouters } from "@/hooks/useAppRouters";
 import {
   TYPE_MINECRAFT_JAVA,
@@ -15,7 +13,6 @@ import { useAppStateStore } from "@/stores/useAppStateStore";
 import type { LayoutCard } from "@/types";
 import {
   AppstoreAddOutlined,
-  ArrowRightOutlined,
   BuildOutlined,
   CodeOutlined,
   ControlOutlined,
@@ -259,28 +256,27 @@ watch(instanceInfo, (cfg, oldCfg) => {
 </script>
 
 <template>
-  <CardPanel class="containerWrapper" style="height: 100%">
-    <template #title>{{ card.title }}</template>
-    <template #body>
-      <ResponsiveLayoutGroup class="function-btns-container" :items="btns">
-        <template #default="{ item }">
-          <InnerCard :style="{ height: '90px' }" :icon="item.icon" @click="item.click">
-            <template #title>
-              {{ item.title }}
-            </template>
-            <template #body>
-              <a href="javascript:void(0);">
-                <span>
-                  {{ t("TXT_CODE_6c5985ca") }}
-                  <ArrowRightOutlined style="font-size: 12px" />
-                </span>
-              </a>
-            </template>
-          </InnerCard>
-        </template>
-      </ResponsiveLayoutGroup>
-    </template>
-  </CardPanel>
+  <section class="ag-hub-card">
+    <header class="ag-hub-head">
+      <h3 class="ag-hub-title">{{ card.title }}</h3>
+    </header>
+
+    <div class="ag-hub-grid">
+      <button
+        v-for="item in btns"
+        :key="item.title"
+        type="button"
+        class="ag-hub-tile"
+        @click="item.click"
+      >
+        <span class="ag-hub-icon">
+          <component :is="item.icon" />
+        </span>
+        <span class="ag-hub-label">{{ item.title }}</span>
+        <span class="ag-hub-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </section>
 
   <TermConfig
     ref="terminalConfigDialog"
@@ -348,19 +344,109 @@ watch(instanceInfo, (cfg, oldCfg) => {
 </template>
 
 <style lang="scss" scoped>
-.function-btns-container {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
+.ag-hub-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px;
+  border-radius: var(--radius-surface);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+  text-align: left;
 }
 
-@media (max-width: 1000px) {
-  .function-btns-container {
-    position: relative;
-    height: auto;
-    min-height: 100%;
+.ag-hub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ag-hub-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.ag-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.ag-hub-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 180ms var(--motion-ease),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 180ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-hover);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow-card);
+
+    .ag-hub-icon {
+      background: var(--pill-bg);
+      color: var(--pill-txt);
+    }
+
+    .ag-hub-arrow {
+      transform: translateX(3px);
+      color: var(--text);
+    }
   }
+}
+
+.ag-hub-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  display: inline-grid;
+  place-items: center;
+  font-size: 15px;
+  flex-shrink: 0;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.ag-hub-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-hub-arrow {
+  color: var(--text-3);
+  font-size: 13px;
+  flex-shrink: 0;
+  transition:
+    transform 180ms var(--motion-ease),
+    color 160ms ease;
 }
 </style>

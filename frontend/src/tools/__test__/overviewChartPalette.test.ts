@@ -36,8 +36,8 @@ describe("overviewChartPalette", () => {
     );
 
     expect(palette.accent).toBe("#60a5fa");
-    expect(palette.success).toBe("#3ed598");
-    expect(palette.tooltipBackground).toBe("rgba(15, 23, 42, 0.96)");
+    expect(palette.success).toBe("#34d399");
+    expect(palette.tooltipBackground).toBe("rgba(20, 22, 30, 0.96)");
   });
 
   it("adds alpha to hex and rgb colors", () => {

@@ -1,71 +1,92 @@
 .app-dark-theme {
   @extend .app-dark-base-color;
 
-  --vscode-bg-color: #0f172a;
-  --blue-background-color: #0f172a;
+  // Google Antigravity × Material 3 — Deep Space Obsidian
+  --bg: #0b0c10;
+  --surface: rgba(18, 20, 27, 0.72);
+  --surface-solid: #14161e;
+  --surface-soft: rgba(28, 31, 42, 0.85);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-hover: rgba(255, 255, 255, 0.26);
+  --text: #f3f5f8;
+  --text-2: #9ca3b5;
+  --text-3: #646b7d;
+  --pill-bg: #f3f5f8;
+  --pill-txt: #0b0c10;
+  --blue: #60a5fa;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
 
-  --background-color: var(--blue-background-color);
-  --background-color-white: #182235;
-  --surface-color: #182235;
-  --surface-muted: #111c2f;
-  --surface-raised: #1e293b;
-  --surface-hover: #22304a;
+  // Geometry, elevation & weightless motion
+  --radius-surface: 22px;
+  --radius-panel: 24px;
+  --radius-control: 14px;
+  --radius-pill: 999px;
+  --radius-chip: 999px;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.28);
+  --shadow-lift: 0 20px 44px rgba(0, 0, 0, 0.48);
+  --shadow-card-hover: var(--shadow-lift);
+  --app-bg-wash: none;
 
-  --drag-background-color: #334155;
-  --new-card-list-background-color: #111c2f;
-  --new-card-list-background-color-menu: #1e293b;
-  --bottom-nav-background-color: #182235;
-  --bottom-nav-background-color-hover: #22304a;
-  --float-box-bg-color: #1e293b;
-  --gray-border-color: #334155;
-  --border-color: #334155;
-  --border-strong: #475569;
+  // Compatibility aliases for existing widgets
+  --vscode-bg-color: var(--bg);
+  --blue-background-color: var(--bg);
 
-  --login-panel-bg: #182235;
-  --login-overlay-bg: rgba(2, 6, 23, 0.72);
+  --background-color: var(--bg);
+  --background-color-white: var(--surface);
+  --surface-color: var(--surface);
+  --surface-muted: var(--surface-soft);
+  --surface-raised: var(--surface-solid);
+  --surface-hover: var(--surface-soft);
 
-  --app-header-bg: #111c2f;
-  --app-header-bg-extend: #111c2f;
-  --app-header-text-color: #cbd5e1;
-  --sidebar-bg: #0b1220;
-  --sidebar-text: #9aa8bd;
-  --sidebar-text-muted: #94a3b8;
-  --sidebar-text-strong: #f1f5f9;
-  --sidebar-hover: #1e293b;
-  --sidebar-active: #172554;
-  --sidebar-active-text: #60a5fa;
-  --sidebar-border: #1e293b;
+  --drag-background-color: rgba(255, 255, 255, 0.12);
+  --new-card-list-background-color: var(--surface-soft);
+  --new-card-list-background-color-menu: var(--surface-solid);
+  --bottom-nav-background-color: var(--surface);
+  --bottom-nav-background-color-hover: var(--surface-soft);
+  --float-box-bg-color: var(--surface-solid);
+  --gray-border-color: var(--border);
+  --border-color: var(--border);
+  --border-strong: var(--border-hover);
 
-  --app-bg-wash: radial-gradient(1200px 420px at 14% -8%, #141b30 0%, transparent 62%);
-  --radius-surface: 8px;
-  --radius-control: 6px;
-  --radius-chip: 4px;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.45), 0 12px 30px rgba(0, 0, 0, 0.45);
+  --login-panel-bg: var(--surface);
+  --login-overlay-bg: rgba(5, 6, 10, 0.65);
 
-  --text-color: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-color: #60a5fa;
+  --app-header-bg: var(--bg);
+  --app-header-bg-extend: var(--surface);
+  --app-header-text-color: var(--text-2);
+  --sidebar-bg: var(--surface);
+  --sidebar-text: var(--text-2);
+  --sidebar-text-muted: var(--text-3);
+  --sidebar-text-strong: var(--text);
+  --sidebar-hover: var(--surface-soft);
+  --sidebar-active: var(--pill-bg);
+  --sidebar-active-text: var(--pill-txt);
+  --sidebar-border: var(--border);
+
+  --text-color: var(--text);
+  --text-secondary: var(--text-2);
+  --text-muted: var(--text-3);
+  --accent-color: var(--blue);
   --accent-hover: #93c5fd;
-  --accent-soft: #172554;
-  --ok-color: #3ed598;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+  --ok-color: var(--ok);
 
-  --card-border-color: #334155;
+  --card-border-color: var(--border);
   --card-shadow-color: transparent;
   --card-shadow-extend-color: transparent;
 
-  --card-bottom-background-color: rgba(2, 6, 23, 0.82);
+  --card-bottom-background-color: rgba(5, 6, 10, 0.84);
 
-  --inner-card-hover-bg: #1e293b;
-
-  .app-header-wrapper {
-    border-bottom: 1px solid var(--border-color);
-  }
+  --inner-card-hover-bg: var(--surface-soft);
 
   // Antdv for dark mode
   .ant-btn-default {
-    background-color: var(--surface-raised);
+    background-color: var(--surface);
+    border-color: var(--border);
+    color: var(--text-2);
     box-shadow: none;
   }
 
@@ -74,8 +95,9 @@
   }
 
   .ant-modal-content {
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-surface);
+    background-color: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
   }
   .ant-tag-purple {
     border: 1px solid var(--color-purple-5) !important;
@@ -220,8 +242,8 @@
   --color-gray-1: #000000;
 
   --color-primary: #60a5fa;
-  --color-danger: var(--color-red-5);
-  --color-warning: var(--color-orange-6);
-  --color-success: var(--color-green-5);
-  --color-info: #94a3b8;
+  --color-danger: #f87171;
+  --color-warning: #fbbf24;
+  --color-success: #34d399;
+  --color-info: #9ca3b5;
 }

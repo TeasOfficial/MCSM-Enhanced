@@ -1,29 +1,10 @@
 <script setup lang="ts">
-import { ALL_DAEMON_MODE } from "@/config/const";
-import { t } from "@/lang/i18n";
-import type { LayoutCard } from "@/types/index";
+import AgPopover from "@/components/AgPopover.vue";
 import Sparkline from "@/components/Sparkline.vue";
-import {
-  AppstoreOutlined,
-  BarsOutlined,
-  CloseOutlined,
-  DatabaseOutlined,
-  DeleteOutlined,
-  DownOutlined,
-  FormOutlined,
-  FrownOutlined,
-  InfoCircleOutlined,
-  PauseCircleOutlined,
-  PlayCircleOutlined,
-  RedoOutlined,
-  SearchOutlined,
-  WarningOutlined
-} from "@ant-design/icons-vue";
-import { computed, h, onMounted, ref } from "vue";
-
-import { openMarketDialog } from "@/components/fc";
+import { ALL_DAEMON_MODE } from "@/config/const";
 import { router } from "@/config/router";
 import { useInstanceTagSearch, useInstanceTagTips } from "@/hooks/useInstanceTag";
+import { t } from "@/lang/i18n";
 import { remoteInstances, remoteInstancesGlobal, remoteNodeList } from "@/services/apis";
 import {
   batchDelete,
@@ -36,8 +17,11 @@ import {
 import { reportErrorMsg } from "@/tools/validator";
 import type { AntColumnsType } from "@/types/ant";
 import { INSTANCE_STATUS, INSTANCE_STATUS_CODE } from "@/types/const";
+import type { LayoutCard } from "@/types/index";
+import { AppstoreOutlined, InfoCircleOutlined } from "@ant-design/icons-vue";
 import { Modal, notification } from "ant-design-vue";
 import { throttle } from "lodash";
+import { computed, h, onMounted, ref } from "vue";
 import type { InstanceMoreDetail } from "../hooks/useInstance";
 import { useInstanceMoreDetail } from "../hooks/useInstance";
 import {
@@ -119,9 +103,7 @@ const totalCount = computed(() => instancesMoreInfo.value.length);
 const runningCount = computed(
   () => instancesMoreInfo.value.filter((item) => item.moreInfo?.isRunning).length
 );
-const runningPct = computed(() =>
-  totalCount.value === 0 ? 0 : Math.round((runningCount.value / totalCount.value) * 100)
-);
+
 const avgCpu = computed(() => {
   const values = instancesMoreInfo.value
     .map((item) => Number(item.info?.cpuUsage ?? NaN))
@@ -129,6 +111,7 @@ const avgCpu = computed(() => {
   if (values.length === 0) return "0.0";
   return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
 });
+
 const memoryText = computed(() => {
   const used = instancesMoreInfo.value.reduce(
     (total, item) => total + Number(item.info?.memoryUsage ?? 0),
@@ -139,21 +122,24 @@ const memoryText = computed(() => {
     0
   );
   const fmt = (bytes: number) => {
-    if (bytes <= 0) return "0";
+    if (bytes <= 0) return "0M";
     const gb = bytes / 1024 / 1024 / 1024;
-    return gb >= 1 ? gb.toFixed(1) + "G" : (bytes / 1024 / 1024).toFixed(0) + "M";
+    return gb >= 1 ? `${gb.toFixed(1)}G` : `${(bytes / 1024 / 1024).toFixed(0)}M`;
   };
-  return limit > 0 ? `${fmt(used)}/${fmt(limit)}` : fmt(used);
+  return limit > 0 ? `${fmt(used)} / ${fmt(limit)}` : fmt(used);
 });
-const nodeLabel = computed(() =>
-  isGlobalDaemonMode.value
-    ? t("TXT_CODE_a60a421a")
-    : computeNodeName(
-        currentRemoteNode.value?.ip || "",
-        currentRemoteNode.value?.available ?? true,
-        currentRemoteNode.value?.remarks
-      )
-);
+
+const nodeEyebrowText = computed(() => {
+  if (isGlobalDaemonMode.value) return t("TXT_CODE_a60a421a");
+  const node = currentRemoteNode.value;
+  if (!node) return t("TXT_CODE_instance.node");
+  const host = node.port ? `${node.ip}:${node.port}` : node.ip;
+  const label = node.remarks?.trim();
+  return label ? `${label} · ${host}` : host || t("TXT_CODE_instance.node");
+});
+
+const formatNodeHost = (node: NodeStatus) =>
+  node.port ? `${node.ip}:${node.port}` : node.ip;
 
 // How many trailing samples the telemetry sparklines show.
 const TELEMETRY_SPARK_POINTS = 24;
@@ -167,27 +153,6 @@ const latencyText = computed(() =>
 const latencySeries = computed(() =>
   (currentRemoteNode.value?.latencyChart ?? []).slice(-TELEMETRY_SPARK_POINTS)
 );
-
-// Each instance keeps its own capped CPU sample buffer on the daemon, so align
-// the buffers from the right and average them per index.
-const avgCpuSeries = computed<number[]>(() => {
-  const charts = instancesMoreInfo.value
-    .map((item) => item.info?.cpuMemChart)
-    .filter(
-      (chart): chart is { cpu: number; mem: number }[] => Array.isArray(chart) && chart.length > 0
-    );
-  if (charts.length === 0) return [];
-  const length = Math.min(TELEMETRY_SPARK_POINTS, Math.min(...charts.map((c) => c.length)));
-  const series: number[] = [];
-  for (let index = 0; index < length; index++) {
-    let sum = 0;
-    for (const chart of charts) {
-      sum += Number(chart[chart.length - length + index]?.cpu ?? 0);
-    }
-    series.push(sum / charts.length);
-  }
-  return series;
-});
 
 const initNodes = async () => {
   await getNodes();
@@ -208,7 +173,7 @@ const initNodes = async () => {
 const tableTreeData = ref<any[]>([]);
 
 // The node list is panel-local and carries the panel->daemon latency samples
-// used by the telemetry band, so refresh it together with the instance data.
+// used by the telemetry pills, so refresh it together with the instance data.
 const syncNodeStatus = async () => {
   if (!currentRemoteNode.value || isGlobalDaemonMode.value) return;
   await getNodes();
@@ -326,8 +291,7 @@ const initInstancesData = async (resetPage?: boolean, daemonId?: string, instanc
   }
 };
 
-// Nodes with a "load more" request in flight. The page number only advances after the
-// request returns, so a second click in the meantime would fetch and append the same page.
+// Nodes with a "load more" request in flight.
 const loadingMoreNodes = new Set<string>();
 
 const loadMoreInstances = async (daemonId: string) => {
@@ -388,6 +352,11 @@ const handleQueryInstance = throttle(async () => {
   await initInstancesData();
 }, 600);
 
+const clearSearch = () => {
+  operationForm.value.instanceName = "";
+  handleQueryInstance();
+};
+
 const resetInstanceFilters = async () => {
   operationForm.value.instanceName = "";
   operationForm.value.status = "";
@@ -405,7 +374,8 @@ const toAppDetailPage = (daemonId: string, instanceId: string) => {
   });
 };
 
-const handleChangeNode = async (item: NodeStatus) => {
+const handleChangeNode = async (item: NodeStatus, close?: () => void) => {
+  close?.();
   try {
     currentRemoteNode.value = item;
     clearTags();
@@ -418,10 +388,15 @@ const handleChangeNode = async (item: NodeStatus) => {
 };
 
 const toMarketPage = () => {
-  openMarketDialog().catch(() => undefined);
+  const daemonId = currentRemoteNode.value?.uuid;
+  router.push({
+    path: "/market",
+    query: daemonId ? { daemonId } : undefined
+  });
 };
 
-const toNodesPage = () => {
+const toNodesPage = (close?: () => void) => {
+  close?.();
   router.push({
     path: "/node"
   });
@@ -436,7 +411,7 @@ const instanceTableColumns: AntColumnsType[] = [
     title: t("TXT_CODE_759fb403"),
     dataIndex: "status",
     key: "status",
-    width: 100,
+    width: 110,
     align: "center"
   },
   {
@@ -517,37 +492,42 @@ const exitMultipleMode = () => {
 const instanceOperations = [
   {
     title: t("TXT_CODE_57245e94"),
-    icon: PlayCircleOutlined,
+    danger: false,
     click: () => batchOperation("start")
   },
   {
     title: t("TXT_CODE_b1dedda3"),
-    icon: PauseCircleOutlined,
+    danger: false,
     click: () => batchOperation("stop")
   },
   {
     title: t("TXT_CODE_47dcfa5"),
-    icon: RedoOutlined,
+    danger: false,
     click: () => batchOperation("restart")
   },
   {
     title: t("TXT_CODE_7b67813a"),
-    icon: CloseOutlined,
+    danger: true,
     click: () => {
       batchOperation("kill");
     }
   },
   {
     title: t("TXT_CODE_ecbd7449"),
-    icon: DeleteOutlined,
+    danger: true,
     click: () => batchDeleteInstance(false)
   },
   {
     title: t("TXT_CODE_9ef27367"),
-    icon: WarningOutlined,
+    danger: true,
     click: () => batchDeleteInstance(true)
   }
 ];
+
+const runBatchOp = (item: (typeof instanceOperations)[number], close: () => void) => {
+  close();
+  item.click();
+};
 
 const batchOperation = async (actName: "start" | "stop" | "kill" | "restart") => {
   if (selectedInstance.value.length === 0) return reportErrorMsg(t("TXT_CODE_a0a77be5"));
@@ -602,7 +582,7 @@ const batchDeleteInstance = async (deleteFile: boolean) => {
         h("p", {}, deleteFile ? t("TXT_CODE_18d2f8ae") : t("TXT_CODE_ac01315a")),
         paths.length > 1
           ? null
-          : h("p", { style: "margin-top: 8px; color: var(--text-secondary);" }, [
+          : h("p", { style: "margin-top: 8px; color: var(--text-2);" }, [
               t("TXT_CODE_91d70059"),
               h("br"),
               paths.join()
@@ -638,6 +618,13 @@ const batchDeleteInstance = async (deleteFile: boolean) => {
   });
 };
 
+const showPagination = computed(
+  () =>
+    Boolean(instances.value) &&
+    !isGlobalDaemonMode.value &&
+    ((instances.value?.maxPage ?? 0) > 1 || operationForm.value.pageSize !== 20)
+);
+
 onMounted(async () => {
   await initInstancesData();
   setRefreshFn(initInstancesData);
@@ -645,456 +632,1216 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div style="min-height: 100%" class="container">
-    <a-row :gutter="[24, 24]" style="min-height: 100%">
-      <a-col :span="24">
-        <div class="ip-head">
-          <div class="ip-title-wrap">
-            <h1 class="ip-title">{{ card.title }}</h1>
-            <div class="ip-meta">
-              <span>{{ totalCount }} 个实例</span>
-              <span class="ip-dot"></span>
-              <span>{{ runningCount }} 个运行中</span>
-              <span class="ip-dot"></span>
-              <span>{{ nodeLabel }}</span>
-            </div>
-          </div>
-          <div class="ip-actions">
-            <template v-if="multipleMode && !isGlobalDaemonMode">
-              <a-button @click="exitMultipleMode">
-                {{ t("TXT_CODE_5366af54") }}
-              </a-button>
-              <a-button
-                v-if="instancesMoreInfo.length === selectedInstance.length"
-                @click="selectedInstance = []"
+  <div class="ag-instances-page">
+    <!-- Hero Editorial Header + Inline Telemetry Capsules -->
+    <section class="ag-hero">
+      <div class="ag-hero-left">
+        <AgPopover align="left" min-width="290px">
+          <template #trigger="{ open }">
+            <button
+              type="button"
+              class="ag-eyebrow"
+              :class="{ 'is-open': open }"
+              :title="t('TXT_CODE_ag.switchNode')"
+            >
+              <span
+                class="ag-dot"
+                :class="currentRemoteNode?.available !== false ? 'run' : 'stop'"
+              />
+              <span class="ag-eyebrow-text">{{ nodeEyebrowText }}</span>
+              <svg
+                class="ag-chevron"
+                :class="{ rotated: open }"
+                width="12"
+                height="12"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
               >
-                {{ t("TXT_CODE_df87c46d") }}
-              </a-button>
-              <a-button v-else @click="selectAllInstances">
-                {{ t("TXT_CODE_f466d7a") }}
-              </a-button>
-              <a-dropdown>
-                <template #overlay>
-                  <a-menu>
-                    <a-menu-item
-                      v-for="item in instanceOperations"
-                      :key="item.title"
-                      @click="item.click"
-                    >
-                      <component :is="item.icon" />
-                      {{ item.title }}
-                    </a-menu-item>
-                  </a-menu>
-                </template>
-                <a-button type="primary">
-                  {{ t("TXT_CODE_8fd8bfd3") }}
-                  <DownOutlined />
-                </a-button>
-              </a-dropdown>
-              <a-button type="primary" :disabled="!currentRemoteNode?.available" @click="toMarketPage">
-                {{ t("TXT_CODE_53408064") }}
-              </a-button>
-            </template>
-            <template v-else>
-              <a-button v-if="!isGlobalDaemonMode" @click="multipleMode = true">
-                {{ t("TXT_CODE_5cb656b9") }}
-              </a-button>
-              <a-button @click="handleQueryInstance">{{ t("TXT_CODE_b76d94e0") }}</a-button>
-              <a-button type="primary" :disabled="!currentRemoteNode?.available" @click="toMarketPage">
-                {{ t("TXT_CODE_53408064") }}
-              </a-button>
-            </template>
-          </div>
-        </div>
-
-        <div v-if="!isGlobalDaemonMode" class="ip-stats">
-          <div class="ip-stat">
-            <div class="ip-stat-k">{{ t("TXT_CODE_instance.running") }}</div>
-            <div class="ip-stat-v">{{ runningCount }}<small>/ {{ totalCount }}</small></div>
-            <div class="ip-stat-bar"><i :style="{ width: runningPct + '%' }"></i></div>
-          </div>
-          <div class="ip-stat">
-            <div class="ip-stat-k">{{ t("TXT_CODE_instance.avgCpu") }}</div>
-            <div class="ip-stat-v">{{ avgCpu }}<small>%</small></div>
-            <Sparkline class="ip-stat-spark" :points="avgCpuSeries" />
-          </div>
-          <div class="ip-stat">
-            <div class="ip-stat-k">{{ t("TXT_CODE_instance.memory") }}</div>
-            <div class="ip-stat-v">{{ memoryText }}</div>
-          </div>
-          <div class="ip-stat">
-            <div class="ip-stat-k">{{ t("TXT_CODE_instance.nodeLatency") }}</div>
-            <div class="ip-stat-v">
-              {{ latencyText }}<small v-if="hasLatency">ms</small>
-            </div>
-            <Sparkline
-              class="ip-stat-spark"
-              :points="latencySeries"
-              color="var(--ok-color)"
-            />
-          </div>
-        </div>
-
-        <div class="ip-toolbar">
-          <div class="ip-seg">
-            <button
-              class="ip-seg-btn"
-              :class="{ on: operationForm.status === '' }"
-              @click="setStatusFilter('')"
-            >
-              {{ t("TXT_CODE_instance.all") }}
+                <path
+                  d="M4.5 6.2L8 9.7L11.5 6.2"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
             </button>
+          </template>
+
+          <template #default="{ close }">
+            <div class="ag-pop-section-label">{{ t("TXT_CODE_ag.switchNode") }}</div>
+
             <button
-              class="ip-seg-btn"
-              :class="{ on: operationForm.status === String(INSTANCE_STATUS_CODE.RUNNING) }"
-              @click="setStatusFilter(INSTANCE_STATUS_CODE.RUNNING)"
+              type="button"
+              class="ag-node-option"
+              :class="{ selected: isGlobalDaemonMode }"
+              @click="handleChangeNode(globalNode, close)"
             >
-              {{ t(INSTANCE_STATUS[INSTANCE_STATUS_CODE.RUNNING]) }}
-            </button>
-            <button
-              class="ip-seg-btn"
-              :class="{ on: operationForm.status === String(INSTANCE_STATUS_CODE.STOPPED) }"
-              @click="setStatusFilter(INSTANCE_STATUS_CODE.STOPPED)"
-            >
-              {{ t("TXT_CODE_instance.stopped") }}
-            </button>
-          </div>
-          <a-input-group compact class="ip-search-group">
-            <a-input
-              v-model:value.trim="operationForm.instanceName"
-              :placeholder="t('TXT_CODE_ce132192')"
-              style="width: 230px"
-              @press-enter="handleQueryInstance"
-              @change="handleQueryInstance"
-            >
-              <template #suffix>
-                <search-outlined />
-              </template>
-            </a-input>
-          </a-input-group>
-
-          <a-dropdown>
-            <template #overlay>
-              <a-menu>
-                <a-menu-item :key="ALL_DAEMON_MODE" @click="handleChangeNode(globalNode)">
-                  <AppstoreOutlined />
-                  {{ t("TXT_CODE_a60a421a") }}
-                </a-menu-item>
-                <a-menu-divider />
-                <a-menu-item
-                  v-for="item in nodes"
-                  :key="item.uuid"
-                  :disabled="!item.available"
-                  @click="handleChangeNode(item)"
-                >
-                  <DatabaseOutlined v-if="item.available" />
-                  <FrownOutlined v-else />
-                  {{ computeNodeName(item.ip, item.available, item.remarks) }}
-                </a-menu-item>
-                <a-menu-divider />
-                <a-menu-item key="toNodesPage" @click="toNodesPage()">
-                  <FormOutlined />
-                  {{ t("TXT_CODE_28e53fed") }}
-                </a-menu-item>
-              </a-menu>
-            </template>
-            <a-button class="ip-node-btn">
-              <DatabaseOutlined />
-              <a-typography-text
-                style="max-width: 150px"
-                :ellipsis="{ ellipsis: true }"
-                :content="nodeLabel"
-              />
-              <DownOutlined />
-            </a-button>
-          </a-dropdown>
-
-          <div class="ip-view">
-            <button
-              class="ip-view-btn"
-              :class="{ on: viewMode === 'grid' }"
-              @click="viewMode = 'grid'"
-            >
-              <AppstoreOutlined />
-            </button>
-            <button
-              class="ip-view-btn"
-              :class="{ on: viewMode === 'list' }"
-              @click="viewMode = 'list'"
-            >
-              <BarsOutlined />
-            </button>
-          </div>
-
-          <div v-if="tagTips && tagTips?.length > 0" class="ip-chips">
-            <a-tag
-              v-if="selectedTags.length > 0"
-              color="red"
-              class="group-name-tag"
-              @click="clearTags"
-            >
-              {{ t("TXT_CODE_7333c7f7") }}
-            </a-tag>
-            <a-tag
-              v-for="item in tagTips"
-              :key="item"
-              class="group-name-tag"
-              :class="{ 'group-name-tag-active': isTagSelected(item) }"
-              @click="isTagSelected(item) ? removeTag(item) : selectTag(item)"
-            >
-              {{ item }}
-            </a-tag>
-          </div>
-
-          <div class="ip-toolbar-right">
-            <a-pagination
-              v-if="instances && !isGlobalDaemonMode"
-              v-model:current="operationForm.currentPage"
-              v-model:pageSize="operationForm.pageSize"
-              :total="(instances?.maxPage || 0) * operationForm.pageSize"
-              show-size-changer
-              @change="initInstancesData()"
-            />
-          </div>
-        </div>
-
-        <div v-if="multipleMode && !isGlobalDaemonMode" class="ip-multi-hint">
-          {{ t("TXT_CODE_432cbc38") }}{{ selectedInstance?.length || 0 }}
-          {{ t("TXT_CODE_5cd3b4bd") }}
-        </div>
-      </a-col>
-      <a-col v-if="isLoading" :span="24">
-        <Loading></Loading>
-      </a-col>
-
-      <a-col
-        v-else-if="viewMode === 'list' && !isGlobalDaemonMode && instancesMoreInfo?.length > 0"
-        :span="24"
-      >
-        <div class="ip-list">
-          <a-table
-            :data-source="listRows"
-            :columns="instanceTableColumns"
-            :pagination="false"
-            size="small"
-            row-key="key"
-            :scroll="{ x: 'max-content' }"
-          >
-            <template #bodyCell="{ column, record }">
-              <InstanceLine
-                v-if="!record.isLoadMore"
-                :column="column"
-                :record="record"
-                :target-instance-info="record.inst"
-                :target-daemon-id="record.daemonId"
-                @refresh-list="
-                  (daemonId: string, instanceId: string) =>
-                    initInstancesData(false, daemonId, instanceId)
-                "
-              ></InstanceLine>
-            </template>
-          </a-table>
-        </div>
-      </a-col>
-
-      <a-col
-        v-else-if="!isGlobalDaemonMode && instancesMoreInfo?.length > 0"
-        :span="24"
-      >
-        <a-row :gutter="[16, 16]">
-          <fade-up-animation>
-            <a-col
-              v-for="(item, index) in instancesMoreInfo"
-              :key="item.instanceUuid"
-              :span="24"
-              :xl="8"
-              :lg="8"
-              :sm="12"
-            >
-              <Shortcut
-                class="instance-card"
-                :class="{ selected: multipleMode && findInstance(item) }"
-                style="height: 100%"
-                :card="card"
-                :target-instance-info="item"
-                :target-daemon-id="currentRemoteNode?.uuid"
-                :index="index"
-                @click="handleSelectInstance(item)"
-                @refresh-list="initInstancesData()"
-              />
-            </a-col>
-          </fade-up-animation>
-        </a-row>
-      </a-col>
-
-      <a-col v-else-if="isGlobalDaemonMode" :span="24">
-        <fade-up-animation>
-          <a-table
-            :data-source="tableTreeData"
-            :columns="instanceTableColumns"
-            :pagination="false"
-            size="small"
-            row-key="key"
-            :default-expand-all-rows="true"
-            :scroll="{ x: 'max-content' }"
-          >
-            <template #headerCell="{ column }">
-              <div v-if="column.key === 'name'" style="margin-left: 25px">
-                {{ column.title }}
+              <span class="ag-dot all" />
+              <div class="ag-node-option-info">
+                <div class="ag-node-option-name">{{ t("TXT_CODE_a60a421a") }}</div>
               </div>
-              <div v-else-if="column.key === 'actions'" style="padding-right: 10px">
-                {{ column.title }}
-              </div>
-              <div v-else>
-                {{ column.title }}
-              </div>
-            </template>
+              <span v-if="isGlobalDaemonMode" class="ag-node-check">✓</span>
+            </button>
 
-            <template #bodyCell="{ column, record }">
-              <template v-if="record.isLoadMore">
-                <div
-                  v-if="column.key === 'name'"
-                  style="text-align: center; cursor: pointer; color: var(--accent-color)"
-                  @click="loadMoreInstances(record.daemonId)"
-                >
-                  {{ t("TXT_CODE_101ef36f") }}
+            <div class="ag-pop-sep" />
+
+            <div class="ag-node-option-list">
+              <button
+                v-for="item in nodes"
+                :key="item.uuid"
+                type="button"
+                class="ag-node-option"
+                :class="{
+                  selected: !isGlobalDaemonMode && currentRemoteNode?.uuid === item.uuid
+                }"
+                :disabled="!item.available"
+                @click="handleChangeNode(item, close)"
+              >
+                <span class="ag-dot" :class="item.available ? 'run' : 'stop'" />
+                <div class="ag-node-option-info">
+                  <div class="ag-node-option-name">{{ item.remarks || item.ip }}</div>
+                  <div class="ag-node-option-host">{{ formatNodeHost(item) }}</div>
                 </div>
-              </template>
-              <InstanceLine
-                v-else
-                :column="column"
-                :record="record"
-                :target-instance-info="record.inst"
-                :target-daemon-id="record.daemonId"
-                @refresh-list="
-                  (daemonId: string, instanceId: string) =>
-                    initInstancesData(false, daemonId, instanceId)
-                "
-              ></InstanceLine>
-            </template>
-          </a-table>
-        </fade-up-animation>
-      </a-col>
+                <span v-if="item.available && Number(item.latency ?? 0) > 0" class="ag-node-lat">
+                  {{ item.latency }}ms
+                </span>
+                <span
+                  v-if="!isGlobalDaemonMode && currentRemoteNode?.uuid === item.uuid"
+                  class="ag-node-check"
+                >
+                  ✓
+                </span>
+              </button>
+            </div>
 
-      <a-col
-        v-else-if="instancesMoreInfo?.length === 0"
-        :span="24"
-        class="instances-empty-col"
+            <div class="ag-pop-sep" />
+
+            <button type="button" class="ag-node-footer-btn" @click="toNodesPage(close)">
+              <span>{{ t("TXT_CODE_28e53fed") }}</span>
+              <span>→</span>
+            </button>
+          </template>
+        </AgPopover>
+
+        <h1 class="ag-hero-title">{{ card.title }}</h1>
+      </div>
+
+      <div v-if="!isGlobalDaemonMode" class="ag-telemetry">
+        <div class="ag-t-pill">
+          <span class="ag-dot run" />
+          <span>{{ t("TXT_CODE_ag.online") }}</span>
+          <strong>{{ runningCount }} / {{ totalCount }}</strong>
+        </div>
+
+        <div class="ag-t-pill">
+          <span>CPU</span>
+          <strong>{{ avgCpu }}%</strong>
+        </div>
+
+        <div class="ag-t-pill">
+          <span>{{ t("TXT_CODE_ag.memoryShort") }}</span>
+          <strong>{{ memoryText }}</strong>
+        </div>
+
+        <div class="ag-t-pill">
+          <span>{{ t("TXT_CODE_ag.latency") }}</span>
+          <strong :class="{ 'is-ok': hasLatency }">
+            {{ latencyText }}<template v-if="hasLatency">ms</template>
+          </strong>
+          <Sparkline
+            v-if="latencySeries.length >= 2"
+            class="ag-t-spark"
+            :points="latencySeries"
+            :height="14"
+            color="var(--ok)"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Single-Row Weightless Search & Filter Capsule Bar -->
+    <section class="ag-control-bar">
+      <div class="ag-search">
+        <svg
+          class="ag-search-icon"
+          width="15"
+          height="15"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" stroke-width="1.5" />
+          <path
+            d="M10.9 10.9L13.8 13.8"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+        </svg>
+        <input
+          v-model.trim="operationForm.instanceName"
+          type="text"
+          :placeholder="t('TXT_CODE_ag.searchInstancesPlaceholder')"
+          @input="handleQueryInstance"
+          @keydown.enter="handleQueryInstance"
+        />
+        <button
+          v-if="operationForm.instanceName"
+          type="button"
+          class="ag-search-clear"
+          aria-label="Clear search"
+          @click="clearSearch"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="ag-filters">
+        <button
+          type="button"
+          class="ag-filter-pill"
+          :class="{ active: operationForm.status === '' }"
+          @click="setStatusFilter('')"
+        >
+          {{ t("TXT_CODE_instance.all") }}
+        </button>
+        <button
+          type="button"
+          class="ag-filter-pill"
+          :class="{ active: operationForm.status === String(INSTANCE_STATUS_CODE.RUNNING) }"
+          @click="setStatusFilter(INSTANCE_STATUS_CODE.RUNNING)"
+        >
+          {{ t(INSTANCE_STATUS[INSTANCE_STATUS_CODE.RUNNING]) }}
+        </button>
+        <button
+          type="button"
+          class="ag-filter-pill"
+          :class="{ active: operationForm.status === String(INSTANCE_STATUS_CODE.STOPPED) }"
+          @click="setStatusFilter(INSTANCE_STATUS_CODE.STOPPED)"
+        >
+          {{ t("TXT_CODE_instance.stopped") }}
+        </button>
+
+        <AgPopover
+          v-if="!isGlobalDaemonMode && tagTips && tagTips.length > 0"
+          align="right"
+          min-width="250px"
+        >
+          <template #trigger="{ open }">
+            <button
+              type="button"
+              class="ag-filter-pill"
+              :class="{ active: selectedTags.length > 0, 'is-open': open }"
+            >
+              <span>{{ t("TXT_CODE_ag.tagsFilter") }}</span>
+              <span v-if="selectedTags.length > 0" class="ag-tag-count">
+                {{ selectedTags.length }}
+              </span>
+              <svg
+                class="ag-chevron"
+                :class="{ rotated: open }"
+                width="11"
+                height="11"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4.5 6.2L8 9.7L11.5 6.2"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </template>
+          <template #default>
+            <div class="ag-tag-dropdown">
+              <div class="ag-tag-dropdown-head">
+                <span>{{ t("TXT_CODE_ag.tagsFilter") }}</span>
+                <button
+                  v-if="selectedTags.length > 0"
+                  type="button"
+                  class="ag-tag-clear-btn"
+                  @click="clearTags"
+                >
+                  {{ t("TXT_CODE_7333c7f7") }}
+                </button>
+              </div>
+              <div class="ag-tag-dropdown-list">
+                <button
+                  v-for="item in tagTips"
+                  :key="item"
+                  type="button"
+                  class="ag-tag-option"
+                  :class="{ selected: isTagSelected(item) }"
+                  @click="isTagSelected(item) ? removeTag(item) : selectTag(item)"
+                >
+                  <span v-if="isTagSelected(item)" class="ag-tag-check">✓</span>
+                  <span>{{ item }}</span>
+                </button>
+              </div>
+            </div>
+          </template>
+        </AgPopover>
+
+        <div v-if="!isGlobalDaemonMode" class="ag-view-pill" role="group">
+          <button
+            type="button"
+            class="ag-view-btn"
+            :class="{ active: viewMode === 'grid' }"
+            :title="t('TXT_CODE_ag.viewGrid')"
+            :aria-label="t('TXT_CODE_ag.viewGrid')"
+            @click="viewMode = 'grid'"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1.2" stroke="currentColor" stroke-width="1.4" />
+              <rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1.2" stroke="currentColor" stroke-width="1.4" />
+              <rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1.2" stroke="currentColor" stroke-width="1.4" />
+              <rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1.2" stroke="currentColor" stroke-width="1.4" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="ag-view-btn"
+            :class="{ active: viewMode === 'list' }"
+            :title="t('TXT_CODE_ag.viewList')"
+            :aria-label="t('TXT_CODE_ag.viewList')"
+            @click="viewMode = 'list'"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M2.5 4.2H13.5M2.5 8H13.5M2.5 11.8H13.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <button
+          v-if="!isGlobalDaemonMode"
+          type="button"
+          class="ag-icon-pill"
+          :class="{ active: multipleMode }"
+          :title="t('TXT_CODE_5cb656b9')"
+          :aria-label="t('TXT_CODE_5cb656b9')"
+          @click="multipleMode ? exitMultipleMode() : (multipleMode = true)"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="11" height="11" rx="3" stroke="currentColor" stroke-width="1.4" />
+            <path
+              d="M5.5 8.1L7.3 9.9L10.7 6.3"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="ag-icon-pill"
+          :title="t('TXT_CODE_b76d94e0')"
+          :aria-label="t('TXT_CODE_b76d94e0')"
+          @click="handleQueryInstance"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M13 8A5 5 0 1 1 11.4 4.3M13 2.8V5.6H10.2"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Batch Selection Floating Bar -->
+    <section v-if="multipleMode && !isGlobalDaemonMode" class="ag-batch-bar">
+      <span class="ag-batch-hint">
+        {{ t("TXT_CODE_432cbc38") }} <strong>{{ selectedInstance.length }}</strong>
+        {{ t("TXT_CODE_5cd3b4bd") }}
+      </span>
+      <div class="ag-batch-actions">
+        <button
+          v-if="instancesMoreInfo.length === selectedInstance.length && selectedInstance.length > 0"
+          type="button"
+          class="ag-filter-pill"
+          @click="selectedInstance = []"
+        >
+          {{ t("TXT_CODE_df87c46d") }}
+        </button>
+        <button v-else type="button" class="ag-filter-pill" @click="selectAllInstances">
+          {{ t("TXT_CODE_f466d7a") }}
+        </button>
+
+        <AgPopover align="right" min-width="180px">
+          <template #trigger="{ open }">
+            <button type="button" class="ag-filter-pill active">
+              <span>{{ t("TXT_CODE_8fd8bfd3") }}</span>
+              <svg
+                class="ag-chevron"
+                :class="{ rotated: open }"
+                width="11"
+                height="11"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4.5 6.2L8 9.7L11.5 6.2"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </template>
+          <template #default="{ close }">
+            <button
+              v-for="item in instanceOperations"
+              :key="item.title"
+              type="button"
+              class="ag-pop-action-item"
+              :class="{ danger: item.danger }"
+              @click="runBatchOp(item, close)"
+            >
+              {{ item.title }}
+            </button>
+          </template>
+        </AgPopover>
+
+        <button type="button" class="ag-filter-pill" @click="exitMultipleMode">
+          {{ t("TXT_CODE_5366af54") }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Loading -->
+    <div v-if="isLoading" class="ag-loading-wrap">
+      <Loading />
+    </div>
+
+    <!-- Compact List View -->
+    <section
+      v-else-if="viewMode === 'list' && !isGlobalDaemonMode && instancesMoreInfo.length > 0"
+      class="ag-list-surface"
+    >
+      <a-table
+        :data-source="listRows"
+        :columns="instanceTableColumns"
+        :pagination="false"
+        size="small"
+        row-key="key"
+        :scroll="{ x: 'max-content' }"
       >
-        <div class="instances-empty-panel">
-          <div class="instances-empty-header">
-            <div class="instances-empty-icon">
-              <AppstoreOutlined />
-            </div>
-            <div>
-              <h2>{{ t("TXT_CODE_INSTANCES_EMPTY_TITLE") }}</h2>
-              <p>
-                {{
-                  hasRemoteNodes
-                    ? t("TXT_CODE_INSTANCES_EMPTY_NO_RESULT_DESC")
-                    : t("TXT_CODE_INSTANCES_EMPTY_NO_NODE_DESC")
-                }}
-              </p>
-            </div>
-          </div>
+        <template #bodyCell="{ column, record }">
+          <InstanceLine
+            v-if="!record.isLoadMore"
+            :column="column"
+            :record="record"
+            :target-instance-info="record.inst"
+            :target-daemon-id="record.daemonId"
+            @refresh-list="
+              (daemonId: string, instanceId: string) =>
+                initInstancesData(false, daemonId, instanceId)
+            "
+          />
+        </template>
+      </a-table>
+    </section>
 
-          <div class="instances-empty-steps">
-            <article class="instances-empty-step">
-              <span>01</span>
-              <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_NODE") }}</h3>
-              <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_NODE_DESC") }}</p>
-            </article>
-            <article class="instances-empty-step">
-              <span>02</span>
-              <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_CREATE") }}</h3>
-              <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_CREATE_DESC") }}</p>
-            </article>
-            <article class="instances-empty-step">
-              <span>03</span>
-              <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_MANAGE") }}</h3>
-              <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_MANAGE_DESC") }}</p>
-            </article>
-          </div>
+    <!-- 3-Column Weightless Card Grid -->
+    <section v-else-if="!isGlobalDaemonMode && instancesMoreInfo.length > 0" class="ag-grid">
+      <Shortcut
+        v-for="(item, index) in instancesMoreInfo"
+        :key="item.instanceUuid"
+        :class="{ selected: multipleMode && findInstance(item) }"
+        :card="card"
+        :target-instance-info="item"
+        :target-daemon-id="currentRemoteNode?.uuid"
+        :index="index"
+        @click="handleSelectInstance(item)"
+        @refresh-list="initInstancesData()"
+      />
+    </section>
 
-          <div class="instances-empty-actions">
-            <a-button v-if="!hasRemoteNodes" type="primary" @click="toNodesPage">
-              {{ t("TXT_CODE_INSTANCES_EMPTY_GO_NODES") }}
-            </a-button>
-            <a-button v-else type="primary" @click="toMarketPage">
-              {{ t("TXT_CODE_INSTANCES_EMPTY_CREATE_APP") }}
-            </a-button>
-            <a-button @click="initInstancesData(true)">
-              {{ t("TXT_CODE_INSTANCES_EMPTY_RECHECK") }}
-            </a-button>
-            <a-button v-if="hasRemoteNodes" @click="resetInstanceFilters">
-              {{ t("TXT_CODE_INSTANCES_EMPTY_CLEAR_FILTERS") }}
-            </a-button>
+    <!-- Global All-Nodes Tree Table -->
+    <section v-else-if="isGlobalDaemonMode" class="ag-list-surface">
+      <a-table
+        :data-source="tableTreeData"
+        :columns="instanceTableColumns"
+        :pagination="false"
+        size="small"
+        row-key="key"
+        :default-expand-all-rows="true"
+        :scroll="{ x: 'max-content' }"
+      >
+        <template #headerCell="{ column }">
+          <div v-if="column.key === 'name'" style="margin-left: 25px">
+            {{ column.title }}
+          </div>
+          <div v-else-if="column.key === 'actions'" style="padding-right: 10px">
+            {{ column.title }}
+          </div>
+          <div v-else>
+            {{ column.title }}
+          </div>
+        </template>
+
+        <template #bodyCell="{ column, record }">
+          <template v-if="record.isLoadMore">
+            <div
+              v-if="column.key === 'name'"
+              style="text-align: center; cursor: pointer; color: var(--blue)"
+              @click="loadMoreInstances(record.daemonId)"
+            >
+              {{ t("TXT_CODE_101ef36f") }}
+            </div>
+          </template>
+          <InstanceLine
+            v-else
+            :column="column"
+            :record="record"
+            :target-instance-info="record.inst"
+            :target-daemon-id="record.daemonId"
+            @refresh-list="
+              (daemonId: string, instanceId: string) =>
+                initInstancesData(false, daemonId, instanceId)
+            "
+          />
+        </template>
+      </a-table>
+    </section>
+
+    <!-- Empty State -->
+    <section v-else-if="instancesMoreInfo.length === 0" class="instances-empty-col">
+      <div class="instances-empty-panel">
+        <div class="instances-empty-header">
+          <div class="instances-empty-icon">
+            <AppstoreOutlined />
+          </div>
+          <div>
+            <h2>{{ t("TXT_CODE_INSTANCES_EMPTY_TITLE") }}</h2>
+            <p>
+              {{
+                hasRemoteNodes
+                  ? t("TXT_CODE_INSTANCES_EMPTY_NO_RESULT_DESC")
+                  : t("TXT_CODE_INSTANCES_EMPTY_NO_NODE_DESC")
+              }}
+            </p>
           </div>
         </div>
-      </a-col>
-    </a-row>
+
+        <div class="instances-empty-steps">
+          <article class="instances-empty-step">
+            <span>01</span>
+            <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_NODE") }}</h3>
+            <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_NODE_DESC") }}</p>
+          </article>
+          <article class="instances-empty-step">
+            <span>02</span>
+            <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_CREATE") }}</h3>
+            <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_CREATE_DESC") }}</p>
+          </article>
+          <article class="instances-empty-step">
+            <span>03</span>
+            <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_MANAGE") }}</h3>
+            <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_MANAGE_DESC") }}</p>
+          </article>
+        </div>
+
+        <div class="instances-empty-actions">
+          <a-button v-if="!hasRemoteNodes" type="primary" @click="toNodesPage()">
+            {{ t("TXT_CODE_INSTANCES_EMPTY_GO_NODES") }}
+          </a-button>
+          <a-button v-else type="primary" @click="toMarketPage">
+            {{ t("TXT_CODE_INSTANCES_EMPTY_CREATE_APP") }}
+          </a-button>
+          <a-button @click="initInstancesData(true)">
+            {{ t("TXT_CODE_INSTANCES_EMPTY_RECHECK") }}
+          </a-button>
+          <a-button v-if="hasRemoteNodes" @click="resetInstanceFilters">
+            {{ t("TXT_CODE_INSTANCES_EMPTY_CLEAR_FILTERS") }}
+          </a-button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Pagination -->
+    <div v-if="showPagination" class="ag-pagination">
+      <a-pagination
+        v-model:current="operationForm.currentPage"
+        v-model:pageSize="operationForm.pageSize"
+        :total="(instances?.maxPage || 0) * operationForm.pageSize"
+        show-size-changer
+        @change="initInstancesData()"
+      />
+    </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.search-input {
-  transition: all 0.6s;
-  text-align: center;
-  width: 80%;
+.ag-instances-page {
+  padding-top: 14px;
+  padding-bottom: 40px;
+  text-align: left;
 }
 
-@media (max-width: 992px) {
-  .search-input {
-    transition: all 0.4s;
-    text-align: center;
-    width: 100% !important;
+/* ===== HERO EDITORIAL HEADER ===== */
+.ag-hero {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.ag-hero-left {
+  min-width: 0;
+}
+
+.ag-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  padding: 5px 12px 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text-2);
+  cursor: pointer;
+  margin-left: -10px;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover,
+  &.is-open {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--text);
   }
 }
 
-.search-input:hover {
-  width: 100%;
+.ag-eyebrow-text {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.instances-tag-container {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  margin-right: -4px;
-  margin-left: -4px;
-  max-height: 114px;
-  overflow-y: auto;
+.ag-chevron {
+  opacity: 0.65;
+  transition: transform 0.16s var(--motion-ease);
 
-  .group-name-tag {
-    background-color: var(--surface-muted);
-    margin: 4px;
-    padding: 4px 8px;
-    cursor: pointer;
-    transition: all 0.3s;
-    &:hover {
-      border-color: var(--border-strong);
+  &.rotated {
+    transform: rotate(180deg);
+  }
+}
+
+.ag-hero-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 35px;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.ag-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+
+  &.run {
+    background: var(--ok);
+  }
+
+  &.all {
+    background: var(--blue);
+  }
+
+  &.stop {
+    background: var(--text-3);
+  }
+}
+
+/* ===== NODE SWITCHER POPOVER ===== */
+.ag-pop-section-label {
+  padding: 6px 12px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.ag-pop-sep {
+  height: 1px;
+  margin: 5px 8px;
+  background: var(--border);
+}
+
+.ag-node-option-list {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ag-node-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-soft);
+  }
+
+  &.selected {
+    background: var(--surface-soft);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.ag-node-option-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ag-node-option-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-node-option-host {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-node-lat {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.ag-node-check {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.ag-node-footer-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+}
+
+/* ===== FLOATING TELEMETRY CAPSULES ===== */
+.ag-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ag-t-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+
+  strong {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+
+    &.is-ok {
+      color: var(--ok);
     }
   }
+}
 
-  .group-name-tag-active {
-    background-color: var(--color-green-1) !important;
-    border-color: var(--color-green-3);
-    color: var(--color-green-7);
+.ag-t-spark {
+  width: 44px !important;
+  flex-shrink: 0;
+}
+
+/* ===== SINGLE-ROW LIGHT CONTROL BAR ===== */
+.ag-control-bar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.ag-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  min-width: 280px;
+  flex: 0 1 340px;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+
+  &:focus-within {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-lift);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+
+    &::placeholder {
+      color: var(--text-3);
+    }
   }
 }
 
+.ag-search-icon {
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+
+.ag-search-clear {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--text-3);
+  font-size: 10px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+.ag-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ag-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover,
+  &.is-open {
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
+
+  &.active {
+    background: var(--pill-bg);
+    color: var(--pill-txt);
+    border-color: var(--pill-bg);
+    font-weight: 600;
+  }
+}
+
+.ag-tag-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--pill-txt) 20%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.ag-tag-dropdown {
+  padding: 6px;
+  max-width: 300px;
+}
+
+.ag-tag-dropdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.ag-tag-clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--danger);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ag-tag-dropdown-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.ag-tag-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+
+  &:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
+
+  &.selected {
+    background: var(--pill-bg);
+    border-color: var(--pill-bg);
+    color: var(--pill-txt);
+    font-weight: 600;
+  }
+}
+
+.ag-tag-check {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.ag-view-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+}
+
+.ag-view-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: all 0.14s ease;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &.active {
+    background: var(--pill-bg);
+    color: var(--pill-txt);
+  }
+}
+
+.ag-icon-pill {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
+
+  &.active {
+    background: var(--pill-bg);
+    border-color: var(--pill-bg);
+    color: var(--pill-txt);
+  }
+}
+
+/* ===== BATCH ACTION BAR ===== */
+.ag-batch-bar {
+  position: relative;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.ag-batch-hint {
+  font-size: 12.5px;
+  color: var(--text-2);
+
+  strong {
+    font-family: var(--font-mono);
+    color: var(--text);
+  }
+}
+
+.ag-batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ag-pop-action-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+
+  &.danger {
+    color: var(--danger);
+
+    &:hover {
+      background: color-mix(in srgb, var(--danger) 10%, transparent);
+    }
+  }
+}
+
+/* ===== 3-COLUMN WEIGHTLESS GRID ===== */
+.ag-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ag-loading-wrap {
+  padding: 48px 0;
+}
+
+/* ===== COMPACT LIST / TREE TABLE SURFACE ===== */
+.ag-list-surface {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+
+  :deep(.ant-table) {
+    background: transparent;
+  }
+
+  :deep(.ant-table-thead > tr > th) {
+    height: 40px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text-3);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  :deep(.ant-table-tbody > tr > td) {
+    height: 52px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  :deep(.ant-table-tbody > tr:last-child > td) {
+    border-bottom: 0;
+  }
+
+  :deep(.ant-table-tbody > tr:hover > td) {
+    background: var(--surface-soft);
+  }
+}
+
+.ag-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+/* ===== EMPTY STATE ===== */
 .instances-empty-col {
   display: flex;
-  min-height: calc(100vh - 260px);
+  min-height: calc(100vh - 300px);
   align-items: center;
   justify-content: center;
 }
 
 .instances-empty-panel {
-  width: min(100%, 980px);
+  width: min(100%, 960px);
   padding: 32px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: var(--radius-surface);
-  background: var(--surface-color);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
 }
 
 .instances-empty-header {
@@ -1105,14 +1852,16 @@ onMounted(async () => {
 
   h2 {
     margin: 0 0 8px;
-    color: var(--text-color);
+    color: var(--text);
     font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
   p {
     max-width: 720px;
     margin: 0;
-    color: var(--text-secondary);
+    color: var(--text-2);
     font-size: 14px;
     line-height: 1.7;
   }
@@ -1124,10 +1873,10 @@ onMounted(async () => {
   height: 46px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: var(--radius-surface);
-  background: var(--accent-soft);
-  color: var(--accent-color);
-  font-size: 22px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 20px;
 }
 
 .instances-empty-steps {
@@ -1138,31 +1887,31 @@ onMounted(async () => {
 }
 
 .instances-empty-step {
-  min-height: 132px;
+  min-height: 128px;
   padding: 18px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-surface);
-  background: var(--surface-muted);
+  border-radius: 18px;
+  background: var(--surface-soft);
 
   > span {
     display: block;
-    margin-bottom: 16px;
-    color: var(--accent-color);
-    font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 1px;
+    margin-bottom: 14px;
+    color: var(--blue);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 650;
+    letter-spacing: 0.06em;
   }
 
   h3 {
     margin: 0 0 8px;
-    color: var(--text-color);
+    color: var(--text);
     font-size: 15px;
+    font-weight: 600;
   }
 
   p {
     margin: 0;
-    color: var(--text-secondary);
+    color: var(--text-2);
     font-size: 13px;
     line-height: 1.6;
   }
@@ -1174,11 +1923,13 @@ onMounted(async () => {
   gap: 10px;
 }
 
-@media (max-width: 768px) {
-  .instances-empty-col {
-    min-height: calc(100vh - 220px);
+@media (max-width: 1040px) {
+  .ag-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
+@media (max-width: 768px) {
   .instances-empty-panel {
     padding: 22px;
   }
@@ -1191,256 +1942,23 @@ onMounted(async () => {
     min-height: 0;
   }
 }
-/* v5 page skeleton: page head + telemetry strip + single toolbar */
-.ip-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 2px 0 16px;
-}
 
-.ip-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0;
-  font-size: 24px;
-  font-weight: 690;
-  letter-spacing: -0.4px;
-  color: var(--text-color);
-}
+@media (max-width: 700px) {
+  .ag-grid {
+    grid-template-columns: 1fr;
+  }
 
-.ip-title-icon {
-  font-size: 19px;
-  color: var(--accent-color);
-}
+  .ag-hero-title {
+    font-size: 28px;
+  }
 
-.ip-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
+  .ag-search {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
 
-.ip-dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--border-strong);
-}
-
-.ip-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-left: auto;
-}
-
-.ip-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.ip-stat {
-  padding: 12px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-surface);
-  background: var(--surface-color);
-  box-shadow: var(--shadow-card);
-}
-
-.ip-stat-k {
-  font-size: 11px;
-  font-weight: 550;
-  color: var(--text-muted);
-}
-
-.ip-stat-v {
-  margin-top: 4px;
-  font-size: 20px;
-  font-weight: 680;
-  letter-spacing: -0.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-color);
-}
-
-.ip-stat-v small {
-  margin-left: 3px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.ip-stat-spark {
-  margin-top: 6px;
-}
-
-.ip-stat-bar {
-  height: 4px;
-  margin-top: 9px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--surface-hover);
-}
-
-.ip-stat-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--ok-color);
-}
-
-.ip-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.ip-node-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ip-toolbar-right {
-  margin-left: auto;
-}
-
-.ip-chips {
-  display: flex;
-  flex: 1 1 auto;
-  gap: 6px;
-  align-items: center;
-  min-width: 0;
-  overflow-x: auto;
-  white-space: nowrap;
-  scrollbar-width: none;
-}
-
-.ip-chips::-webkit-scrollbar {
-  display: none;
-}
-
-.ip-list :deep(.ant-table) {
-  overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-surface);
-  background: var(--surface-color);
-  box-shadow: var(--shadow-card);
-}
-
-.ip-list :deep(.ant-table-thead > tr > th) {
-  height: 34px;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--surface-hover);
-  color: var(--text-muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-
-.ip-list :deep(.ant-table-tbody > tr > td) {
-  height: 46px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.ip-list :deep(.ant-table-tbody > tr:last-child > td) {
-  border-bottom: 0;
-}
-
-.ip-list :deep(.ant-table-tbody > tr:hover > td) {
-  background: var(--surface-hover);
-}
-
-.ip-multi-hint {
-  margin-bottom: 10px;
-  font-size: 12.5px;
-  color: var(--text-secondary);
-}
-
-@media (max-width: 992px) {
-  .ip-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ag-batch-bar {
+    border-radius: 18px;
   }
 }
-.ip-seg {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-control);
-  background: var(--surface-hover);
-}
-
-.ip-seg-btn {
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 12.5px;
-  font-weight: 550;
-  cursor: pointer;
-}
-
-.ip-seg-btn:hover {
-  color: var(--text-color);
-}
-
-.ip-seg-btn.on {
-  background: var(--surface-color);
-  color: var(--text-color);
-  font-weight: 650;
-  box-shadow: var(--shadow-card);
-}
-
-.ip-view {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-control);
-  background: var(--surface-hover);
-}
-
-.ip-view-btn {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.ip-view-btn.on {
-  background: var(--surface-color);
-  color: var(--text-color);
-  box-shadow: var(--shadow-card);
-}
-.ip-toolbar > :deep(.ant-input-group) {
-  display: inline-flex;
-  width: auto;
-  flex: 0 0 auto;
-}
-
-.ip-toolbar > :deep(.ant-input-group-wrapper) {
-  width: auto;
-  flex: 0 0 auto;
-}
-
-.ip-search-group {
-  display: inline-flex !important;
-  width: auto !important;
-}
-
 </style>

@@ -93,13 +93,13 @@
 // PC
 .app-light-extend-theme {
   --level-0-bg-color: #ffffff;
-  --level-1-bg-color: #ffffff;
-  --level-2-bg-color: #f8fafc;
-  --primary-btn-color: #2563eb;
-  --danger-btn-color: #dc2626;
+  --level-1-bg-color: rgba(255, 255, 255, 0.88);
+  --level-2-bg-color: rgba(241, 244, 249, 0.88);
+  --primary-btn-color: #111318;
+  --danger-btn-color: #ef4444;
   --background-color-white: var(--level-1-bg-color);
   .app-header-wrapper {
-    background-color: var(--app-header-bg) !important;
+    background-color: transparent !important;
   }
   @extend .bg-extend-css;
   @extend .extend-light-css;
@@ -107,11 +107,11 @@
 
 // PC
 .app-dark-extend-theme {
-  --level-0-bg-color: #182235;
-  --level-1-bg-color: #182235;
-  --level-2-bg-color: #111c2f;
-  --primary-btn-color: #3b82f6;
-  --danger-btn-color: #dc2626;
+  --level-0-bg-color: #14161e;
+  --level-1-bg-color: rgba(18, 20, 27, 0.86);
+  --level-2-bg-color: rgba(28, 31, 42, 0.88);
+  --primary-btn-color: #f3f5f8;
+  --danger-btn-color: #f87171;
   --background-color-white: var(--level-1-bg-color);
   @extend .bg-extend-css;
   @extend .extend-dark-css;
@@ -120,17 +120,17 @@
 // Phone
 @media (max-width: 992px) {
   .app-dark-extend-theme {
-    --level-0-bg-color: #182235;
-    --level-1-bg-color: #182235;
-    --level-2-bg-color: #111c2f;
+    --level-0-bg-color: #14161e;
+    --level-1-bg-color: rgba(18, 20, 27, 0.86);
+    --level-2-bg-color: rgba(28, 31, 42, 0.88);
     --background-color-white: var(--level-1-bg-color);
     --app-header-bg: var(--level-0-bg-color);
   }
 
   .app-light-extend-theme {
     --level-0-bg-color: #ffffff;
-    --level-1-bg-color: #ffffff;
-    --level-2-bg-color: #f8fafc;
+    --level-1-bg-color: rgba(255, 255, 255, 0.88);
+    --level-2-bg-color: rgba(241, 244, 249, 0.88);
     --background-color-white: var(--level-1-bg-color);
   }
 }

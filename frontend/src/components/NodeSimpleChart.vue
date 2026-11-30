@@ -83,12 +83,15 @@ watch(props, () => {
   }
   .usage-title {
     opacity: 1;
-    font-size: 13px;
+    font-size: 12.5px;
+    color: var(--text-2);
   }
   .usage-info {
-    opacity: 0.9;
+    opacity: 1;
+    font-family: var(--font-mono);
     font-size: 12px;
-    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-3);
   }
 }
 </style>

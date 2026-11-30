@@ -12,27 +12,30 @@ export interface OverviewChartPalette {
 
 const FALLBACK_LIGHT = {
   accent: "#2563eb",
-  success: "#0d9f6e",
-  text: "#1e293b",
-  textMuted: "#94a3b8",
-  border: "#cbd5e1"
+  success: "#10b981",
+  text: "#111318",
+  textMuted: "#8c93a3",
+  border: "rgba(15, 23, 42, 0.16)"
 } as const;
 
 const FALLBACK_DARK = {
   accent: "#60a5fa",
-  success: "#3ed598",
-  text: "#e2e8f0",
-  textMuted: "#64748b",
-  border: "#475569"
+  success: "#34d399",
+  text: "#f3f5f8",
+  textMuted: "#646b7d",
+  border: "rgba(255, 255, 255, 0.16)"
 } as const;
 
-function readValue(reader: ChartCssVariableReader, name: string, fallback: string) {
-  const value = reader.getPropertyValue(name).trim();
-  return value || fallback;
+function readValue(reader: ChartCssVariableReader, names: string[], fallback: string) {
+  for (const name of names) {
+    const value = reader.getPropertyValue(name).trim();
+    if (value) return value;
+  }
+  return fallback;
 }
 
 /**
- * Resolve the active v5 design tokens into concrete colors for ECharts canvas
+ * Resolve the active Antigravity design tokens into concrete colors for ECharts canvas
  * rendering. CSS variables work for DOM styles, but ECharts needs real colors.
  */
 export function resolveOverviewChartPalette(
@@ -40,15 +43,16 @@ export function resolveOverviewChartPalette(
   isDark: boolean
 ): OverviewChartPalette {
   const fallback = isDark ? FALLBACK_DARK : FALLBACK_LIGHT;
+  const text = readValue(reader, ["--text", "--text-color"], fallback.text);
 
   return {
-    accent: readValue(reader, "--accent-color", fallback.accent),
-    success: readValue(reader, "--ok-color", fallback.success),
-    text: readValue(reader, "--text-color", fallback.text),
-    textMuted: readValue(reader, "--text-muted", fallback.textMuted),
-    border: readValue(reader, "--border-strong", fallback.border),
-    tooltipBackground: isDark ? "rgba(15, 23, 42, 0.96)" : "rgba(255, 255, 255, 0.98)",
-    tooltipText: fallback.text
+    accent: readValue(reader, ["--blue", "--accent-color"], fallback.accent),
+    success: readValue(reader, ["--ok", "--ok-color"], fallback.success),
+    text,
+    textMuted: readValue(reader, ["--text-3", "--text-muted"], fallback.textMuted),
+    border: readValue(reader, ["--border-hover", "--border-strong"], fallback.border),
+    tooltipBackground: isDark ? "rgba(20, 22, 30, 0.96)" : "rgba(255, 255, 255, 0.96)",
+    tooltipText: text
   };
 }
 

@@ -1,13 +1,9 @@
 <script setup lang="ts">
-import BetweenMenus from "@/components/BetweenMenus.vue";
-import CardPanel from "@/components/CardPanel.vue";
 import { useLayoutCardTools } from "@/hooks/useCardTools";
 import { useInstanceInfo } from "@/hooks/useInstance";
 import { useScreen } from "@/hooks/useScreen";
 import type { LayoutCard } from "@/types";
 import {
-  AppstoreOutlined,
-  LoadingOutlined,
   ReloadOutlined,
   SearchOutlined,
   UploadOutlined
@@ -21,7 +17,7 @@ import ModFloatingTools from "./mod-manager/ModFloatingTools.vue";
 import ModVersionModal from "./mod-manager/ModVersionModal.vue";
 import SearchModTable from "./mod-manager/SearchModTable.vue";
 
-import { Flex, message } from "ant-design-vue";
+import { message } from "ant-design-vue";
 import { throttle } from "lodash";
 import { useDeferredTasks } from "./mod-manager/useDeferredTasks";
 import { useLocalMods } from "./mod-manager/useLocalMods";
@@ -410,350 +406,266 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="container">
-    <a-row :gutter="[24, 16]">
-      <a-col :span="24">
-        <BetweenMenus>
-          <template #left>
-            <a-typography-title v-if="!isPhone" class="mb-0" :level="4">
-              <appstore-outlined class="mr-1" />
-              {{ t("TXT_CODE_MOD_MANAGER") }}
-            </a-typography-title>
-            <div v-else style="width: 40px"></div>
-          </template>
-          <template #center>
-            <div
-              v-if="activeKey === TAB_KEY_MODS || activeKey === TAB_KEY_PLUGINS"
-              class="search-input"
-            >
-              <a-input
-                v-model:value="headerSearchQuery"
-                :placeholder="t('TXT_CODE_SEARCH_PLACEHOLDER')"
-                allow-clear
-                :style="isPhone ? 'width: 180px' : 'width: 300px'"
-              >
-                <template #suffix>
-                  <search-outlined />
-                </template>
-              </a-input>
-            </div>
-          </template>
-          <template #right>
-            <a-space>
-              <a-button
-                v-if="activeKey === TAB_KEY_MODS || activeKey === TAB_KEY_PLUGINS"
-                @click="onUploadClick"
-              >
-                <template #icon>
-                  <upload-outlined />
-                </template>
-                {{ t("TXT_CODE_ae09d79d") }}
-              </a-button>
-              <a-button
-                v-if="activeKey !== TAB_KEY_DOWNLOAD"
-                type="primary"
-                :loading="loading"
-                @click="() => loadMods()"
-              >
-                <template #icon>
-                  <reload-outlined />
-                </template>
-                {{ t("TXT_CODE_REFRESH") }}
-              </a-button>
-            </a-space>
-          </template>
-        </BetweenMenus>
-      </a-col>
+  <div class="ag-mod-page">
+    <section class="ag-page-hero">
+      <div class="ag-page-hero-lead">
+        <h1 class="ag-page-title">{{ t("TXT_CODE_MOD_MANAGER") }}</h1>
+      </div>
 
-      <a-col :span="24">
-        <CardPanel class="containerWrapper" :padding="false">
-          <template #body>
-            <div
-              :class="isPhone ? 'p-2' : 'p-4'"
-              style="position: relative"
-              @dragover.prevent="handleDragover"
-              @dragleave.prevent="handleDragleave"
-              @drop.prevent="handleDrop"
-            >
-              <div
-                v-if="opacity"
-                class="drag-upload-mask"
-                style="
-                  position: absolute;
-                  top: 0;
-                  left: 0;
-                  width: 100%;
-                  height: 100%;
-                  z-index: 100;
-                  display: flex;
-                  justify-content: center;
-                  align-items: center;
-                  background-color: var(--surface-hover);
-                  border: 2px dashed var(--accent-color);
-                  border-radius: var(--radius-surface);
-                  pointer-events: none;
-                "
-              >
-                <div class="text-center">
-                  <upload-outlined style="font-size: 48px; color: var(--accent-color)" />
-                  <div class="mt-2 text-lg font-bold" style="color: var(--accent-color)">
-                    {{ t("TXT_CODE_DRAG_TO_UPLOAD") }}
-                  </div>
-                </div>
-              </div>
+      <div class="ag-page-actions">
+        <a-button
+          v-if="activeKey === TAB_KEY_MODS || activeKey === TAB_KEY_PLUGINS"
+          @click="onUploadClick"
+        >
+          <template #icon><upload-outlined /></template>
+          {{ t("TXT_CODE_ae09d79d") }}
+        </a-button>
+        <a-button
+          v-if="activeKey !== TAB_KEY_DOWNLOAD"
+          type="primary"
+          :loading="loading"
+          @click="() => loadMods()"
+        >
+          <template #icon><reload-outlined /></template>
+          {{ t("TXT_CODE_REFRESH") }}
+        </a-button>
+      </div>
+    </section>
 
-              <a-alert
-                v-if="isWindows && isRunning"
-                type="warning"
-                show-icon
-                class="mb-4 mt-2 mod-manager-alert"
-              >
-                <template #message>
-                  <div class="text-left">
-                    <div class="font-bold">{{ t("TXT_CODE_MOD_WIN_FILE_LOCK_TITLE") }}</div>
-                    <div class="text-xs opacity-80 font-normal mt-1">
-                      {{ t("TXT_CODE_MOD_WIN_RUNNING_ALERT") }}
-                    </div>
-                  </div>
-                </template>
-              </a-alert>
+    <section class="ag-mod-toolbar">
+      <div class="ag-seg-tabs" role="tablist">
+        <button
+          v-if="hasModsFolder"
+          type="button"
+          class="ag-seg-tab"
+          :class="{ active: activeKey === TAB_KEY_MODS }"
+          @click="
+            () => {
+              activeKey = TAB_KEY_MODS;
+              handleTabChange(TAB_KEY_MODS);
+            }
+          "
+        >
+          <span>{{ t("TXT_CODE_MOD_LIST") }}</span>
+          <span v-if="!loading && activeKey === TAB_KEY_MODS" class="ag-tab-count">
+            {{ filteredMods.length }}
+          </span>
+        </button>
 
-              <a-tabs
-                v-model:activeKey="activeKey"
-                class="mod-manager-tabs"
-                destroy-inactive-tab-pane
-                @change="handleTabChange"
-              >
-                <a-tab-pane v-if="hasModsFolder" :key="TAB_KEY_MODS">
-                  <template #tab>
-                    <Flex align="center" :gap="6">
-                      {{ t("TXT_CODE_MOD_LIST") }}
-                      <a-badge
-                        v-if="!loading && activeKey === TAB_KEY_MODS"
-                        :count="filteredMods.length"
-                        :show-zero="true"
-                        :overflow-count="999"
-                        :number-style="{
-                          backgroundColor: 'var(--surface-muted)',
-                          color: 'var(--text-secondary)',
-                          boxShadow: 'none'
-                        }"
-                        size="small"
-                      />
-                      <loading-outlined
-                        v-if="loading || loadingExtra"
-                        style="font-size: 12px; color: var(--accent-color)"
-                      />
-                    </Flex>
-                  </template>
-                  <div :class="isPhone ? 'p-2' : 'p-10'">
-                    <LocalModTable
-                      :key="TAB_KEY_MODS"
-                      :loading="loading"
-                      :data-source="filteredMods"
-                      :columns="columns"
-                      :pagination="tablePagination"
-                      @change="handleTableChange"
-                      @toggle="onToggle"
-                      @delete="onDelete"
-                      @config="openConfig"
-                      @open-external="openExternal"
-                      @refresh="loadMods"
-                    />
-                  </div>
-                </a-tab-pane>
+        <button
+          v-if="hasPluginsFolder"
+          type="button"
+          class="ag-seg-tab"
+          :class="{ active: activeKey === TAB_KEY_PLUGINS }"
+          @click="
+            () => {
+              activeKey = TAB_KEY_PLUGINS;
+              handleTabChange(TAB_KEY_PLUGINS);
+            }
+          "
+        >
+          <span>{{ t("TXT_CODE_PLUGIN_LIST") }}</span>
+          <span v-if="!loading && activeKey === TAB_KEY_PLUGINS" class="ag-tab-count">
+            {{ filteredPlugins.length }}
+          </span>
+        </button>
 
-                <a-tab-pane v-if="hasPluginsFolder" :key="TAB_KEY_PLUGINS">
-                  <template #tab>
-                    <Flex align="center" :gap="6">
-                      {{ t("TXT_CODE_PLUGIN_LIST") }}
-                      <a-badge
-                        v-if="!loading && activeKey === TAB_KEY_PLUGINS"
-                        :count="filteredPlugins.length"
-                        :show-zero="true"
-                        :overflow-count="999"
-                        :number-style="{
-                          backgroundColor: 'var(--surface-muted)',
-                          color: 'var(--text-secondary)',
-                          boxShadow: 'none'
-                        }"
-                        size="small"
-                      />
-                      <loading-outlined
-                        v-if="loading || loadingExtra"
-                        style="font-size: 12px; color: var(--accent-color)"
-                      />
-                    </Flex>
-                  </template>
-                  <div :class="isPhone ? 'p-2' : 'p-10'">
-                    <LocalModTable
-                      :key="TAB_KEY_PLUGINS"
-                      :loading="loading"
-                      :data-source="filteredPlugins"
-                      :columns="columns"
-                      :pagination="tablePagination"
-                      @change="handleTableChange"
-                      @toggle="onToggle"
-                      @delete="onDelete"
-                      @config="openConfig"
-                      @open-external="openExternal"
-                      @refresh="loadMods"
-                    />
-                  </div>
-                </a-tab-pane>
+        <button
+          type="button"
+          class="ag-seg-tab"
+          :class="{ active: activeKey === TAB_KEY_DOWNLOAD }"
+          @click="
+            () => {
+              activeKey = TAB_KEY_DOWNLOAD;
+              handleTabChange(TAB_KEY_DOWNLOAD);
+            }
+          "
+        >
+          <span>{{ t("TXT_CODE_25bf0004") }}</span>
+        </button>
+      </div>
 
-                <a-tab-pane :key="TAB_KEY_DOWNLOAD" :tab="t('TXT_CODE_25bf0004')">
-                  <div :class="isPhone ? 'p-2' : 'p-10'">
-                    <div>
-                      <a-form
-                        layout="horizontal"
-                        :model="searchFilters"
-                        class="search-form"
-                        label-width="120px"
-                        label-align="left"
-                      >
-                        <a-row :gutter="isPhone ? [8, 8] : [24, 0]" style="margin-top: 10px">
-                          <a-col :span="isPhone ? 24 : 4">
-                            <a-form-item>
-                              <a-input
-                                v-model:value="searchFilters.query"
-                                :placeholder="t('TXT_CODE_SEARCH_PLACEHOLDER')"
-                                @press-enter="onSearch"
-                              />
-                            </a-form-item>
-                          </a-col>
-                          <a-col :span="isPhone ? 12 : 4">
-                            <a-form-item>
-                              <a-select v-model:value="searchFilters.source">
-                                <a-select-option value="all">
-                                  {{ t("TXT_CODE_9693b0e1") }}
-                                </a-select-option>
-                                <a-select-option value="modrinth">Modrinth</a-select-option>
-                                <a-select-option value="curseforge">CurseForge</a-select-option>
-                                <a-select-option value="spigotmc">SpigotMC</a-select-option>
-                              </a-select>
-                            </a-form-item>
-                          </a-col>
-                          <a-col :span="isPhone ? 12 : 4">
-                            <a-form-item>
-                              <a-select
-                                v-model:value="searchFilters.version"
-                                show-search
-                                allow-clear
-                                :placeholder="t('TXT_CODE_743b4fe7')"
-                              >
-                                <a-select-option value="">
-                                  {{ t("TXT_CODE_2af87548") }}
-                                </a-select-option>
-                                <a-select-option v-for="v in mcVersions" :key="v" :value="v">
-                                  {{ v }}
-                                </a-select-option>
-                              </a-select>
-                            </a-form-item>
-                          </a-col>
-                          <a-col :span="isPhone ? 12 : 4">
-                            <a-form-item>
-                              <a-select v-model:value="searchFilters.type">
-                                <a-select-option value="all">
-                                  {{ t("TXT_CODE_cc4db8f0") }}
-                                </a-select-option>
-                                <a-select-option value="mod">
-                                  {{ t("TXT_CODE_MOD") }}
-                                </a-select-option>
-                                <a-select-option value="plugin">
-                                  {{ t("TXT_CODE_PLUGIN") }}
-                                </a-select-option>
-                              </a-select>
-                            </a-form-item>
-                          </a-col>
-                          <a-col :span="isPhone ? 12 : 4">
-                            <a-form-item>
-                              <a-select v-model:value="searchFilters.environment">
-                                <a-select-option value="all">
-                                  {{ t("TXT_CODE_74e77b4c") }}
-                                </a-select-option>
-                                <a-select-option value="server">
-                                  {{ t("TXT_CODE_SERVER") }}
-                                </a-select-option>
-                                <a-select-option value="client">
-                                  {{ t("TXT_CODE_CLIENT") }}
-                                </a-select-option>
-                              </a-select>
-                            </a-form-item>
-                          </a-col>
-                          <a-col :span="isPhone ? 12 : 4">
-                            <a-form-item>
-                              <a-select
-                                v-model:value="searchFilters.loader"
-                                show-search
-                                allow-clear
-                                :options="loaderOptions"
-                                option-filter-prop="label"
-                                style="width: 100%"
-                                :placeholder="t('TXT_CODE_SELECT_LOADER')"
-                              />
-                            </a-form-item>
-                          </a-col>
-                        </a-row>
-                        <div class="flex gap-8 justify-end mt-2">
-                          <a-button type="primary" :loading="searchLoading" @click="onSearch">
-                            <template #icon><search-outlined /></template>
-                            {{ t("TXT_CODE_SEARCH") }}
-                          </a-button>
-                          <a-button @click="resetSearch">{{ t("TXT_CODE_880fedf7") }}</a-button>
-                        </div>
-                      </a-form>
-                    </div>
-                    <SearchModTable
-                      :loading="searchLoading"
-                      :data-source="searchResults"
-                      :columns="searchColumns"
-                      :mods="mods"
-                      :pagination="{
-                        current: searchPage,
-                        pageSize: searchLimit,
-                        total: searchTotal,
-                        showSizeChanger: true,
-                        pageSizeOptions: ['10', '20', '50'],
-                        showTotal: (total: number) => t('TXT_CODE_TOTAL_ITEMS', { total })
-                      }"
-                      @change="(p: any) => onSearch(p.current, p.pageSize)"
-                      @show-versions="showVersions"
-                      @open-external="openExternal"
-                      @download="handleDownload"
-                    />
-                  </div>
-                </a-tab-pane>
-              </a-tabs>
+      <div
+        v-if="activeKey === TAB_KEY_MODS || activeKey === TAB_KEY_PLUGINS"
+        class="ag-search-capsule"
+      >
+        <search-outlined class="ag-search-icon" />
+        <input
+          v-model="headerSearchQuery"
+          type="text"
+          :placeholder="t('TXT_CODE_SEARCH_PLACEHOLDER')"
+        />
+      </div>
+    </section>
 
-              <ModVersionModal
-                v-model:visible="showVersionModal"
-                :selected-mod="selectedMod"
-                :versions="versions"
-                :versions-loading="versionsLoading"
-                :search-filters="searchFilters"
-                :mods="mods"
-                @download="handleDownload"
-              />
+    <section
+      class="ag-mod-surface"
+      @dragover.prevent="handleDragover"
+      @dragleave.prevent="handleDragleave"
+      @drop.prevent="handleDrop"
+    >
+      <div v-if="opacity" class="ag-drag-mask">
+        <upload-outlined style="font-size: 40px; color: var(--blue)" />
+        <div class="ag-drag-text">{{ t("TXT_CODE_DRAG_TO_UPLOAD") }}</div>
+      </div>
 
-              <ModConfigModal
-                v-model:visible="showConfigModal"
-                :current-mod="currentMod"
-                :config-files="configFiles"
-                :config-loading="configLoading"
-                @edit="editFile"
-              />
+      <div v-if="isWindows && isRunning" class="ag-win-alert">
+        <strong>{{ t("TXT_CODE_MOD_WIN_FILE_LOCK_TITLE") }}</strong>
+        <p>{{ t("TXT_CODE_MOD_WIN_RUNNING_ALERT") }}</p>
+      </div>
 
-              <FileEditor
-                ref="FileEditorDialog"
-                :daemon-id="daemonId!"
-                :instance-id="instanceId!"
-              />
-            </div>
-          </template>
-        </CardPanel>
-      </a-col>
-    </a-row>
+      <div v-if="hasModsFolder && activeKey === TAB_KEY_MODS">
+        <LocalModTable
+          :key="TAB_KEY_MODS"
+          :loading="loading"
+          :data-source="filteredMods"
+          :columns="columns"
+          :pagination="tablePagination"
+          @change="handleTableChange"
+          @toggle="onToggle"
+          @delete="onDelete"
+          @config="openConfig"
+          @open-external="openExternal"
+          @refresh="loadMods"
+        />
+      </div>
+
+      <div v-else-if="hasPluginsFolder && activeKey === TAB_KEY_PLUGINS">
+        <LocalModTable
+          :key="TAB_KEY_PLUGINS"
+          :loading="loading"
+          :data-source="filteredPlugins"
+          :columns="columns"
+          :pagination="tablePagination"
+          @change="handleTableChange"
+          @toggle="onToggle"
+          @delete="onDelete"
+          @config="openConfig"
+          @open-external="openExternal"
+          @refresh="loadMods"
+        />
+      </div>
+
+      <div v-else>
+        <a-form layout="horizontal" :model="searchFilters" class="ag-mod-search-form">
+          <a-row :gutter="isPhone ? [8, 8] : [14, 0]">
+            <a-col :span="isPhone ? 24 : 4">
+              <a-form-item>
+                <a-input
+                  v-model:value="searchFilters.query"
+                  :placeholder="t('TXT_CODE_SEARCH_PLACEHOLDER')"
+                  @press-enter="onSearch"
+                />
+              </a-form-item>
+            </a-col>
+            <a-col :span="isPhone ? 12 : 4">
+              <a-form-item>
+                <a-select v-model:value="searchFilters.source">
+                  <a-select-option value="all">{{ t("TXT_CODE_9693b0e1") }}</a-select-option>
+                  <a-select-option value="modrinth">Modrinth</a-select-option>
+                  <a-select-option value="curseforge">CurseForge</a-select-option>
+                  <a-select-option value="spigotmc">SpigotMC</a-select-option>
+                </a-select>
+              </a-form-item>
+            </a-col>
+            <a-col :span="isPhone ? 12 : 4">
+              <a-form-item>
+                <a-select
+                  v-model:value="searchFilters.version"
+                  show-search
+                  allow-clear
+                  :placeholder="t('TXT_CODE_743b4fe7')"
+                >
+                  <a-select-option value="">{{ t("TXT_CODE_2af87548") }}</a-select-option>
+                  <a-select-option v-for="v in mcVersions" :key="v" :value="v">{{ v }}</a-select-option>
+                </a-select>
+              </a-form-item>
+            </a-col>
+            <a-col :span="isPhone ? 12 : 4">
+              <a-form-item>
+                <a-select v-model:value="searchFilters.type">
+                  <a-select-option value="all">{{ t("TXT_CODE_cc4db8f0") }}</a-select-option>
+                  <a-select-option value="mod">{{ t("TXT_CODE_MOD") }}</a-select-option>
+                  <a-select-option value="plugin">{{ t("TXT_CODE_PLUGIN") }}</a-select-option>
+                </a-select>
+              </a-form-item>
+            </a-col>
+            <a-col :span="isPhone ? 12 : 4">
+              <a-form-item>
+                <a-select v-model:value="searchFilters.environment">
+                  <a-select-option value="all">{{ t("TXT_CODE_74e77b4c") }}</a-select-option>
+                  <a-select-option value="server">{{ t("TXT_CODE_SERVER") }}</a-select-option>
+                  <a-select-option value="client">{{ t("TXT_CODE_CLIENT") }}</a-select-option>
+                </a-select>
+              </a-form-item>
+            </a-col>
+            <a-col :span="isPhone ? 12 : 4">
+              <a-form-item>
+                <a-select
+                  v-model:value="searchFilters.loader"
+                  show-search
+                  allow-clear
+                  :options="loaderOptions"
+                  option-filter-prop="label"
+                  style="width: 100%"
+                  :placeholder="t('TXT_CODE_SELECT_LOADER')"
+                />
+              </a-form-item>
+            </a-col>
+          </a-row>
+          <div class="flex gap-8 justify-end mb-14">
+            <a-button type="primary" :loading="searchLoading" @click="onSearch">
+              <template #icon><search-outlined /></template>
+              {{ t("TXT_CODE_SEARCH") }}
+            </a-button>
+            <a-button @click="resetSearch">{{ t("TXT_CODE_880fedf7") }}</a-button>
+          </div>
+        </a-form>
+
+        <SearchModTable
+          :loading="searchLoading"
+          :data-source="searchResults"
+          :columns="searchColumns"
+          :mods="mods"
+          :pagination="{
+            current: searchPage,
+            pageSize: searchLimit,
+            total: searchTotal,
+            showSizeChanger: true,
+            pageSizeOptions: ['10', '20', '50'],
+            showTotal: (total: number) => t('TXT_CODE_TOTAL_ITEMS', { total })
+          }"
+          @change="(p: any) => onSearch(p.current, p.pageSize)"
+          @show-versions="showVersions"
+          @open-external="openExternal"
+          @download="handleDownload"
+        />
+      </div>
+
+      <ModVersionModal
+        v-model:visible="showVersionModal"
+        :selected-mod="selectedMod"
+        :versions="versions"
+        :versions-loading="versionsLoading"
+        :search-filters="searchFilters"
+        :mods="mods"
+        @download="handleDownload"
+      />
+
+      <ModConfigModal
+        v-model:visible="showConfigModal"
+        :current-mod="currentMod"
+        :config-files="configFiles"
+        :config-loading="configLoading"
+        @edit="editFile"
+      />
+
+      <FileEditor
+        ref="FileEditorDialog"
+        :daemon-id="daemonId!"
+        :instance-id="instanceId!"
+      />
+    </section>
 
     <ModFloatingTools
       v-model:deferred-tasks="deferredTasks"
@@ -779,51 +691,206 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped>
-.containerWrapper {
+<style lang="scss" scoped>
+.ag-mod-page {
+  padding-top: 6px;
+  padding-bottom: 40px;
+  text-align: left;
+}
+
+.ag-page-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.ag-page-title {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(26px, 2.8vw, 33px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.ag-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ag-mod-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ag-seg-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-card);
+}
+
+.ag-seg-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 15px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &.active {
+    background: var(--pill-bg);
+    color: var(--pill-txt);
+    font-weight: 600;
+
+    .ag-tab-count {
+      background: rgba(128, 128, 128, 0.25);
+      color: inherit;
+    }
+  }
+}
+
+.ag-tab-count {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ag-search-capsule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  flex: 0 1 280px;
+  min-width: 200px;
+
+  &:focus-within {
+    border-color: var(--border-hover);
+    background: var(--surface-solid);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+
+    &::placeholder {
+      color: var(--text-3);
+    }
+  }
+}
+
+.ag-search-icon {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.ag-mod-surface {
+  position: relative;
+  border-radius: var(--radius-surface);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+  padding: 20px 22px;
   overflow: hidden;
 }
 
-.mod-manager-tabs :deep(.ant-tabs-nav) {
-  margin-bottom: 0;
-  padding: 0 20px;
+.ag-drag-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--surface-soft);
+  border: 2px dashed var(--blue);
+  border-radius: var(--radius-surface);
+  pointer-events: none;
 }
 
-@media (max-width: 585px) {
-  :deep(.menus-item-center) {
-    width: auto !important;
-    flex: 1 !important;
-    justify-content: center !important;
+.ag-drag-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+.ag-win-alert {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+
+  strong {
+    display: block;
+    color: var(--warn);
+    font-size: 13px;
+    margin-bottom: 2px;
   }
-  :deep(.menus-item-left),
-  :deep(.menus-item-right) {
-    display: flex !important;
-    flex: 0 0 auto !important;
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-2);
   }
 }
 
-.search-form {
-  margin-bottom: 20px;
-}
-.search-form :deep(.ant-form-item) {
-  margin-bottom: 12px;
-}
-
-.mod-manager-alert {
-  padding: 10px 18px !important;
+.ag-mod-search-form {
+  :deep(.ant-form-item) {
+    margin-bottom: 12px;
+  }
 }
 
-.mod-manager-alert :deep(.ant-alert-content) {
-  text-align: left !important;
-}
+@media (max-width: 720px) {
+  .ag-search-capsule {
+    flex: 1 1 100%;
+  }
 
-.search-form :deep(.ant-input),
-.search-form :deep(.ant-select-selection-item),
-.search-form :deep(.ant-select-selection-placeholder) {
-  text-align: left !important;
-}
-
-.search-form :deep(.ant-form-item-label) {
-  text-align: left;
+  .ag-mod-surface {
+    padding: 14px;
+  }
 }
 </style>

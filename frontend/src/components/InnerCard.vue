@@ -52,21 +52,21 @@ const props = defineProps<{
 .inner-card-wrapper {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  background-color: var(--surface-muted);
-  padding: 12px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-soft);
+  padding: 14px 16px;
   cursor: pointer;
   transition:
-    background 0.35s ease,
-    border-color 0.35s ease,
-    color 0.35s ease;
-  border-radius: 8px;
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.22s var(--motion-ease);
+  border-radius: 16px;
 }
 
 .inner-card-wrapper:hover {
-  border-color: var(--border-strong);
-  background: var(--inner-card-hover-bg);
-  box-shadow: none;
+  border-color: var(--border-hover);
+  background: var(--surface);
+  transform: translateY(-2px);
 }
 
 .inner-card-wrapper:hover .bg-icon {

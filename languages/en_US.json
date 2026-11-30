@@ -3324,5 +3324,21 @@
   "TXT_CODE_instance.node": "Node",
   "TXT_CODE_instance.nodeLatency": "Node latency",
   "TXT_CODE_OVERVIEW_AUTO_REFRESH": "Auto-refreshes every 3 seconds",
-  "TXT_CODE_OVERVIEW_LIVE": "Live"
+  "TXT_CODE_OVERVIEW_LIVE": "Live",
+  "TXT_CODE_ag.lightShort": "Light",
+  "TXT_CODE_ag.darkShort": "Dark",
+  "TXT_CODE_ag.particles": "Ambient particles",
+  "TXT_CODE_ag.particlesOn": "Enable ambient particles",
+  "TXT_CODE_ag.particlesOff": "Disable ambient particles",
+  "TXT_CODE_ag.openTerminal": "Open Terminal",
+  "TXT_CODE_ag.online": "Online",
+  "TXT_CODE_ag.latency": "Latency",
+  "TXT_CODE_ag.memoryShort": "Memory",
+  "TXT_CODE_ag.memoryAlert": "MEM {pct}%",
+  "TXT_CODE_ag.tagsFilter": "Tags",
+  "TXT_CODE_ag.allTags": "All tags",
+  "TXT_CODE_ag.searchInstancesPlaceholder": "Search instances or tags...",
+  "TXT_CODE_ag.viewGrid": "Card view",
+  "TXT_CODE_ag.viewList": "List view",
+  "TXT_CODE_ag.switchNode": "Switch node"
 }

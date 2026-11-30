@@ -1,60 +1,82 @@
 .app-light-theme {
   @extend .app-light-base-color;
 
-  --background-color: #f4f6f8;
-  --background-color-white: #ffffff;
-  --surface-color: #ffffff;
-  --surface-muted: #f8fafc;
-  --surface-raised: #ffffff;
-  --surface-hover: #f1f5f9;
-  --drag-background-color: #e2e8f0;
-  --new-card-list-background-color: #eef2f6;
-  --new-card-list-background-color-menu: #ffffff;
-  --float-box-bg-color: #ffffff;
-  --gray-border-color: #e2e8f0;
-  --border-color: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --bottom-nav-background-color: #ffffff;
-  --bottom-nav-background-color-hover: #f1f5f9;
+  // Google Antigravity × Material 3 — Gallery White
+  --bg: #ffffff;
+  --surface: rgba(255, 255, 255, 0.76);
+  --surface-solid: #ffffff;
+  --surface-soft: rgba(241, 244, 249, 0.86);
+  --border: rgba(15, 23, 42, 0.08);
+  --border-hover: rgba(15, 23, 42, 0.22);
+  --text: #111318;
+  --text-2: #525866;
+  --text-3: #8c93a3;
+  --pill-bg: #111318;
+  --pill-txt: #ffffff;
+  --blue: #2563eb;
+  --ok: #10b981;
+  --warn: #d97706;
+  --danger: #ef4444;
 
-  --login-panel-bg: #ffffff;
-  --login-overlay-bg: rgba(15, 23, 42, 0.56);
+  // Geometry, elevation & weightless motion
+  --radius-surface: 22px;
+  --radius-panel: 24px;
+  --radius-control: 14px;
+  --radius-pill: 999px;
+  --radius-chip: 999px;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-lift: 0 18px 40px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-card-hover: var(--shadow-lift);
+  --app-bg-wash: none;
 
-  --app-header-bg: #ffffff;
-  --app-header-bg-extend: #ffffff;
-  --app-header-text-color: #334155;
-  --sidebar-bg: #fbfcfd;
-  --sidebar-text: #59637a;
-  --sidebar-text-muted: #8b92a8;
-  --sidebar-text-strong: #16213a;
-  --sidebar-hover: #eef1f6;
-  --sidebar-active: #eef3ff;
-  --sidebar-active-text: #2563eb;
-  --sidebar-border: #e7eaf0;
+  // Compatibility aliases for existing widgets
+  --background-color: var(--bg);
+  --background-color-white: var(--surface);
+  --surface-color: var(--surface);
+  --surface-muted: var(--surface-soft);
+  --surface-raised: var(--surface-solid);
+  --surface-hover: var(--surface-soft);
+  --drag-background-color: rgba(226, 232, 240, 0.72);
+  --new-card-list-background-color: var(--surface-soft);
+  --new-card-list-background-color-menu: var(--surface-solid);
+  --float-box-bg-color: var(--surface-solid);
+  --gray-border-color: var(--border);
+  --border-color: var(--border);
+  --border-strong: var(--border-hover);
+  --bottom-nav-background-color: var(--surface);
+  --bottom-nav-background-color-hover: var(--surface-soft);
 
-  // Console redesign (v5): 8/6/4 radius scale + soft elevation
-  --app-bg-wash: radial-gradient(1200px 420px at 14% -8%, #eef2ff 0%, transparent 62%);
-  --radius-surface: 8px;
-  --radius-control: 6px;
-  --radius-chip: 4px;
-  --shadow-card: 0 1px 2px rgba(15, 23, 41, 0.04), 0 1px 3px rgba(15, 23, 41, 0.03);
-  --shadow-card-hover: 0 2px 4px rgba(15, 23, 41, 0.05), 0 10px 26px rgba(15, 23, 41, 0.07);
+  --login-panel-bg: var(--surface);
+  --login-overlay-bg: rgba(9, 11, 16, 0.28);
 
-  --text-color: #1e293b;
-  --text-secondary: #64748b;
-  --text-muted: #94a3b8;
-  --accent-color: #2563eb;
+  --app-header-bg: var(--bg);
+  --app-header-bg-extend: var(--surface);
+  --app-header-text-color: var(--text-2);
+  --sidebar-bg: var(--surface);
+  --sidebar-text: var(--text-2);
+  --sidebar-text-muted: var(--text-3);
+  --sidebar-text-strong: var(--text);
+  --sidebar-hover: var(--surface-soft);
+  --sidebar-active: var(--pill-bg);
+  --sidebar-active-text: var(--pill-txt);
+  --sidebar-border: var(--border);
+
+  --text-color: var(--text);
+  --text-secondary: var(--text-2);
+  --text-muted: var(--text-3);
+  --accent-color: var(--blue);
   --accent-hover: #1d4ed8;
-  --accent-soft: #eff6ff;
-  --ok-color: #0d9f6e;
+  --accent-soft: rgba(37, 99, 235, 0.08);
+  --ok-color: var(--ok);
 
-  --card-border-color: var(--border-color);
+  --card-border-color: var(--border);
   --card-shadow-color: transparent;
   --card-shadow-extend-color: transparent;
 
-  --card-bottom-background-color: rgba(15, 23, 42, 0.72);
+  --card-bottom-background-color: rgba(17, 19, 24, 0.78);
 
-  --inner-card-hover-bg: #f8fafc;
+  --inner-card-hover-bg: var(--surface-soft);
 }
 
 .app-light-base-color {
@@ -195,8 +217,8 @@
   --color-gray-13: #000000;
 
   --color-primary: #2563eb;
-  --color-danger: var(--color-red-5);
-  --color-warning: var(--color-orange-6);
-  --color-success: var(--color-green-5);
-  --color-info: #64748b;
+  --color-danger: #ef4444;
+  --color-warning: #d97706;
+  --color-success: #10b981;
+  --color-info: #525866;
 }

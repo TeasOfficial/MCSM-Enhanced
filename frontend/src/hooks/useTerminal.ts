@@ -196,7 +196,7 @@ export function useTerminal() {
 
     const isTouchCapable =
       window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
-    const background = hasBgImage.value ? "#00000000" : "#1e1e1e";
+    const background = hasBgImage.value ? "#00000000" : "#0f1117";
     const selectionBackground = "rgba(255, 255, 255, 0.3)";
     const term = new Terminal({
       convertEol: true,
@@ -204,6 +204,9 @@ export function useTerminal() {
       cursorStyle: "underline",
       cursorBlink: true,
       fontSize: 14,
+      lineHeight: 1.2,
+      fontFamily:
+        '"JetBrains Mono Variable", "JetBrains Mono", "Google Sans Code", "Cascadia Mono", "Consolas", "Google Sans SC", "DengXian", "等线", "Microsoft YaHei", monospace',
       theme: {
         background,
         selectionBackground
@@ -235,6 +238,12 @@ export function useTerminal() {
     }
 
     term.open(element);
+    document.fonts?.ready?.then(() => {
+      if (terminal.value === term) {
+        fitAddon.fit();
+        term.refresh(0, Math.max(0, term.rows - 1));
+      }
+    });
     if (isTouchCapable) {
       removeTouchHandlers = attachTerminalTouchControls({
         element,

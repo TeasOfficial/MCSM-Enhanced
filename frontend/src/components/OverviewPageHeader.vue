@@ -42,9 +42,10 @@ onUnmounted(() => {
 <style lang="scss" scoped>
 .overview-page-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: 20px;
-  padding: 6px 0 18px;
+  padding: 14px 0 24px;
 
   &__copy {
     min-width: 0;
@@ -52,27 +53,28 @@ onUnmounted(() => {
 
   h1 {
     margin: 0;
-    color: var(--text-color);
-    font-size: 27px;
-    font-weight: 690;
-    letter-spacing: -0.5px;
-    line-height: 1.2;
+    color: var(--text);
+    font-size: 35px;
+    font-weight: 550;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
   }
 
   &__meta {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 7px;
-    color: var(--text-muted);
-    font-size: 12.5px;
+    margin-top: 8px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 12px;
     line-height: 1.45;
 
     i {
-      width: 3px;
-      height: 3px;
+      width: 4px;
+      height: 4px;
       border-radius: 50%;
-      background: var(--border-strong);
+      background: var(--ok);
     }
   }
 
@@ -82,10 +84,14 @@ onUnmounted(() => {
     gap: 6px;
     height: 36px;
     margin-left: auto;
-    padding: 0 13px;
-    border-radius: var(--radius-control);
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
     box-shadow: var(--shadow-card);
-    color: var(--text-secondary);
+    color: var(--text-2);
     font-size: 12.5px;
     font-weight: 550;
   }
@@ -94,10 +100,10 @@ onUnmounted(() => {
 @media (max-width: 768px) {
   .overview-page-head {
     align-items: center;
-    padding-bottom: 14px;
+    padding-bottom: 18px;
 
     h1 {
-      font-size: 23px;
+      font-size: 28px;
     }
 
     &__meta {

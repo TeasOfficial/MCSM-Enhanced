@@ -48,37 +48,41 @@ const { containerState } = useLayoutContainerStore();
 @import "@/assets/global.scss";
 
 .padding {
-  padding: 18px;
+  padding: 20px 22px;
 }
 
 .card-panel {
-  border: 1px solid var(--card-border-color);
-  background-color: var(--background-color-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
   position: relative;
 
   .card-panel-title {
     font-weight: 600;
-    color: var(--text-color);
+    color: var(--text);
 
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin: -2px 0 14px;
+    margin: -2px 0 16px;
     padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border);
 
     :deep(.ant-typography) {
       margin-bottom: 0;
       font-size: 16px;
-      font-weight: 650;
+      font-weight: 600;
+      letter-spacing: -0.02em;
     }
   }
   .card-panel-content {
     flex-grow: 1;
-    color: var(--text-color);
+    color: var(--text);
     position: relative;
     min-height: 0;
   }

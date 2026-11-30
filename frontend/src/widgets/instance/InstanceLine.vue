@@ -145,15 +145,15 @@ const toInstanceTerminal = async () => {
     </template>
 
     <template v-else-if="column.key === 'lastDatetime' && !node">
-      {{ parseTimestamp(record.inst.config?.lastDatetime) }}
+      <span class="ag-mono-cell">{{ parseTimestamp(record.inst.config?.lastDatetime) }}</span>
     </template>
 
     <template v-else-if="column.key === 'resources' && !node">
       <a-space warp :size="4">
-        <a-tag v-if="record.inst.info?.cpuUsage != null">
+        <a-tag v-if="record.inst.info?.cpuUsage != null" class="ag-mono-cell">
           CPU: {{ parseInt(String(record.inst.info.cpuUsage)) }}%
         </a-tag>
-        <a-tag v-if="record.inst.info?.memoryUsage != null">
+        <a-tag v-if="record.inst.info?.memoryUsage != null" class="ag-mono-cell">
           RAM:
           {{ formatMemoryUsage(record.inst.info.memoryUsage, record.inst.info.memoryLimit) }}
         </a-tag>
@@ -203,3 +203,10 @@ const toInstanceTerminal = async () => {
     </template>
   </div>
 </template>
+
+<style lang="scss" scoped>
+.ag-mono-cell {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+</style>

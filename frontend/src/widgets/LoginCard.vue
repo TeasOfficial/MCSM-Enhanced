@@ -314,30 +314,42 @@ onMounted(async () => {
 }
 .login-panel {
   margin: 0 auto;
-  transition: all 0.4s;
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
   width: 100%;
-  background-color: var(--login-panel-bg);
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: var(--radius-panel);
 
   .login-panel-body {
-    padding: 28px 24px;
-    min-height: 322px;
+    padding: 30px 28px;
+    min-height: 310px;
   }
 }
 
 /* Login input affix icons must stay readable on the dark login panel */
 .account-input-container {
+  :deep(.ant-input-affix-wrapper) {
+    border-radius: var(--radius-pill);
+    padding: 8px 16px;
+    background: var(--surface-soft);
+    border-color: var(--border);
+  }
+
   :deep(.ant-input-prefix),
   :deep(.ant-input-suffix) {
-    color: var(--text-secondary);
+    color: var(--text-3);
   }
 }
 
 .mcsmanager-link {
-  font-size: var(--font-body);
-  text-align: right;
-  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--text-3);
   a {
-    color: var(--accent-color) !important;
+    color: var(--blue) !important;
     text-decoration: none;
   }
 }
