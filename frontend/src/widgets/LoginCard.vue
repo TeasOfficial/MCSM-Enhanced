@@ -187,7 +187,7 @@ onMounted(async () => {
                     :placeholder="t('TXT_CODE_80a560a1')"
                   >
                     <template #suffix>
-                      <UserOutlined style="color: rgba(0, 0, 0, 0.45)" />
+                      <UserOutlined />
                     </template>
                   </a-input>
                   <a-input
@@ -200,7 +200,7 @@ onMounted(async () => {
                     @press-enter="handleLogin"
                   >
                     <template #suffix>
-                      <LockOutlined style="color: rgba(0, 0, 0, 0.45)" />
+                      <LockOutlined />
                     </template>
                   </a-input>
                 </div>
@@ -216,7 +216,7 @@ onMounted(async () => {
                     @press-enter="handleLogin"
                   >
                     <template #suffix>
-                      <LockOutlined style="color: rgba(0, 0, 0, 0.45)" />
+                      <LockOutlined />
                     </template>
                   </a-input>
                 </div>
@@ -278,7 +278,7 @@ onMounted(async () => {
               class="login-success-icon"
               :style="{
                 fontSize: '62px',
-                color: 'var(--color-green-6)'
+                color: 'var(--color-success)'
               }"
             />
           </div>
@@ -291,7 +291,7 @@ onMounted(async () => {
 <style lang="scss">
 .account-input-container {
   input:-webkit-autofill {
-    -webkit-text-fill-color: var(--color-gray-8) !important;
+    -webkit-text-fill-color: var(--text-color) !important;
     -webkit-box-shadow: 0 0 0px 1000px transparent inset !important;
     background-color: transparent !important;
     background-image: none;
@@ -299,7 +299,7 @@ onMounted(async () => {
   }
   input {
     background-color: transparent;
-    caret-color: #fff;
+    caret-color: var(--text-color);
   }
 }
 </style>
@@ -307,16 +307,15 @@ onMounted(async () => {
 <style lang="scss" scoped>
 .logging {
   .login-panel {
-    transform: scale(0.94);
-    border: 2px solid var(--color-blue-5);
-    box-shadow: 0 0 20px rgba(28, 120, 207, 0.3);
+    transform: none;
+    border-color: var(--accent-color);
+    box-shadow: none;
   }
 }
 .login-panel {
   margin: 0 auto;
   transition: all 0.4s;
   width: 100%;
-  // backdrop-filter: saturate(120%) blur(12px);
   background-color: var(--login-panel-bg);
 
   .login-panel-body {
@@ -325,13 +324,21 @@ onMounted(async () => {
   }
 }
 
+/* Login input affix icons must stay readable on the dark login panel */
+.account-input-container {
+  :deep(.ant-input-prefix),
+  :deep(.ant-input-suffix) {
+    color: var(--text-secondary);
+  }
+}
+
 .mcsmanager-link {
   font-size: var(--font-body);
   text-align: right;
-  color: var(--color-gray-7);
+  color: var(--text-secondary);
   a {
-    color: var(--color-gray-7) !important;
-    text-decoration: underline;
+    color: var(--accent-color) !important;
+    text-decoration: none;
   }
 }
 .logging-icon {
@@ -403,30 +410,12 @@ onMounted(async () => {
 .glitch {
   position: relative;
   font-weight: 600;
-  animation: glitch-trigger 4s infinite;
+  animation: none;
 
+  // Glitch decoration stays disabled; keep the pseudo elements hidden
   &::before,
   &::after {
-    content: attr(data-text);
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: transparent;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  &::before {
-    color: #ff0040;
-    animation: glitch-anim-1 4s infinite;
-  }
-
-  &::after {
-    color: #00ffff;
-    animation: glitch-anim-2 4s infinite;
+    display: none;
   }
 }
 

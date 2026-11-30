@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-palette="indigo">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Soft Workspace v2 · 应用实例</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --bg-grad: radial-gradient(1200px 480px at 20% -10%, #eef2ff 0%, transparent 60%);
+    --surface: #ffffff;
+    --surface-2: #f7f8fa;
+    --surface-hover: #f2f4f7;
+    --line: #ebedf1;
+    --line-strong: #dfe2e8;
+    --text: #0f1729;
+    --text-2: #59637a;
+    --text-3: #8b94a7;
+    --accent: #2563eb;
+    --accent-ink: #ffffff;
+    --accent-soft: #eef3ff;
+    --accent-line: #c7d7fe;
+    --ok: #0d9f6e;   --ok-soft: #e6f7f0;
+    --warn: #b45a06; --warn-soft: #fdf2e5;
+    --idle: #8792a6; --idle-soft: #f1f3f6;
+    --r-xl: 10px; --r-lg: 8px; --r-md: 6px; --r-sm: 5px; --r-pill: 4px;
+    --sh-1: 0 1px 2px rgba(15, 23, 41, .04), 0 1px 3px rgba(15, 23, 41, .03);
+    --sh-2: 0 2px 4px rgba(15, 23, 41, .05), 0 10px 28px rgba(15, 23, 41, .07);
+    --sidebar-bg: #fbfcfd;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  html[data-theme="dark"] {
+    --bg: #0a0d13;
+    --bg-grad: radial-gradient(1200px 480px at 20% -10%, #131c30 0%, transparent 60%);
+    --surface: #12161e;
+    --surface-2: #161b24;
+    --surface-hover: #1a202a;
+    --line: #1f2631;
+    --line-strong: #2b3441;
+    --text: #eef2f8;
+    --text-2: #98a3b6;
+    --text-3: #67718a;
+    --accent: #6d94ff;
+    --accent-ink: #0a0d13;
+    --accent-soft: #172136;
+    --accent-line: #26375c;
+    --ok: #3ed598;   --ok-soft: #10281e;
+    --warn: #f0b054; --warn-soft: #2a2011;
+    --idle: #67718a; --idle-soft: #1a202a;
+    --sh-1: 0 1px 2px rgba(0, 0, 0, .4);
+    --sh-2: 0 2px 6px rgba(0, 0, 0, .4), 0 14px 36px rgba(0, 0, 0, .45);
+    --sidebar-bg: #0c1017;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; color: var(--text); font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Arial, sans-serif;
+    background: var(--bg-grad), var(--bg); -webkit-font-smoothing: antialiased;
+  }
+  .app { display: grid; grid-template-columns: 228px minmax(0, 1fr); height: 100vh; }
+  svg { display: block; }
+
+  /* sidebar */
+  .sidebar { display: flex; flex-direction: column; background: var(--sidebar-bg); border-right: 1px solid var(--line); padding: 16px 12px 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px; }
+  .brand-mark { width: 24px; height: 24px; border-radius: 6px; background: linear-gradient(140deg, var(--accent), #7c3aed); display: grid; place-items: center; color: #fff; }
+  .brand-name { font-size: 13.5px; font-weight: 660; letter-spacing: .1px; }
+  .nav { display: flex; flex-direction: column; gap: 1px; }
+  .nav-sec { font-size: 10.5px; font-weight: 650; letter-spacing: .7px; text-transform: uppercase; color: var(--text-3); padding: 15px 9px 5px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 9px; border-radius: var(--r-md); color: var(--text-2); text-decoration: none; font-size: 13.5px; font-weight: 500; transition: background .14s, color .14s; }
+  .nav-item:hover { background: var(--surface-hover); color: var(--text); }
+  .nav-item.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 620; }
+  .nav-item.is-active svg { opacity: 1; }
+  .nav-item svg { width: 17px; height: 17px; opacity: .72; }
+  .nav-count { margin-left: auto; font-size: 11px; font-weight: 650; color: var(--text-3); background: var(--surface-hover); border-radius: var(--r-pill); padding: 1px 7px; }
+  .nav-item.is-active .nav-count { background: var(--accent-line); color: var(--accent); }
+  .sidebar-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
+  .who { display: flex; align-items: center; gap: 9px; padding: 8px 9px; margin-top: 4px; border-radius: var(--r-md); }
+  .who:hover { background: var(--surface-hover); }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(140deg, #c7d2fe, #a5b4fc); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #3730a3; }
+  .who-name { font-size: 13px; font-weight: 600; }
+  .who-role { font-size: 11px; color: var(--text-3); }
+
+  /* topbar */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .topbar { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 26px; flex: 0 0 auto; }
+  .crumb { font-size: 12.5px; color: var(--text-3); display: flex; align-items: center; gap: 7px; }
+  .crumb b { color: var(--text-2); font-weight: 600; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .kbd { font-family: var(--mono); font-size: 10.5px; letter-spacing: .3px; color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 4px; padding: 3px 6px; }
+  .ghost { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text-2); cursor: pointer; box-shadow: var(--sh-1); }
+  .ghost:hover { color: var(--text); border-color: var(--line-strong); }
+  .theme { font-size: 11.5px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text-2); border-radius: var(--r-sm); cursor: pointer; box-shadow: var(--sh-1); }
+
+  .scroll { overflow: auto; padding: 6px 26px 44px; }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+
+  /* page head */
+  .head { display: flex; align-items: flex-start; gap: 16px; padding: 8px 0 20px; }
+  .h1 { margin: 0; font-size: 27px; line-height: 1.2; font-weight: 690; letter-spacing: -.5px; }
+  .h1 .dim { color: var(--text-3); font-weight: 500; margin-left: 8px; font-size: 15px; letter-spacing: 0; }
+  .sub { margin-top: 6px; font-size: 13px; color: var(--text-3); display: flex; align-items: center; gap: 8px; }
+  .dot-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-strong); }
+  .head-actions { margin-left: auto; display: flex; gap: 9px; align-items: center; }
+  .btn { height: 36px; padding: 0 14px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 550; cursor: pointer; box-shadow: var(--sh-1); display: inline-flex; align-items: center; gap: 7px; }
+  .btn:hover { background: var(--surface-hover); }
+  .btn-primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); box-shadow: 0 4px 14px var(--accent-glow); }
+  .btn-primary:hover { background: var(--accent); filter: brightness(1.06); }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .stat { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 15px 16px 13px; box-shadow: var(--sh-1); }
+  .stat-top { display: flex; align-items: center; gap: 7px; }
+  .stat-k { font-size: 12px; color: var(--text-3); font-weight: 550; }
+  .delta { margin-left: auto; font-size: 10.5px; font-weight: 650; padding: 1px 6px; border-radius: var(--r-pill); }
+  .delta.up { color: var(--ok); background: var(--ok-soft); }
+  .delta.flat { color: var(--text-3); background: var(--surface-hover); }
+  .stat-v { margin-top: 7px; font-size: 25px; font-weight: 680; letter-spacing: -.8px; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 5px; }
+  .stat-v small { font-size: 12px; font-weight: 500; color: var(--text-3); letter-spacing: 0; }
+  .stat-foot { margin-top: 8px; }
+  .split { display: flex; gap: 2px; height: 5px; border-radius: 2px; overflow: hidden; background: var(--surface-hover); }
+  .split i { display: block; height: 100%; border-radius: 2px; }
+  .stat-legend { margin-top: 6px; display: flex; gap: 10px; font-size: 10.5px; color: var(--text-3); }
+  .stat-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .lg { width: 6px; height: 6px; border-radius: 2px; display: inline-block; }
+  .spark { width: 100%; height: 26px; margin-top: 6px; color: var(--accent); opacity: .9; }
+
+  /* toolbar */
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-hover); border-radius: var(--r-md); }
+  .tab { border: 0; background: transparent; color: var(--text-2); font-size: 12.5px; font-weight: 550; padding: 6px 13px; border-radius: var(--r-md); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .tab.is-on { background: var(--surface); color: var(--text); font-weight: 650; box-shadow: var(--sh-1); }
+  .tab .n { font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .tab.is-on .n { color: var(--accent); }
+  .search { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; min-width: 300px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--sh-1); color: var(--text-3); }
+  .search input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 13px; color: var(--text); font-family: inherit; }
+  .search input::placeholder { color: var(--text-3); }
+  .right-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .sel { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font-size: 13px; box-shadow: var(--sh-1); cursor: pointer; }
+  .sel b { color: var(--text); font-weight: 600; }
+  .view { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-hover); border-radius: var(--r-md); }
+  .view button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 7px; color: var(--text-3); cursor: pointer; }
+  .view button.on { background: var(--surface); color: var(--text); box-shadow: var(--sh-1); }
+
+  /* cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)); gap: 14px; }
+  .card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); padding: 15px 16px 13px; transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease; }
+  .card:hover { box-shadow: var(--sh-2); border-color: var(--line-strong); transform: translateY(-2px); }
+  .card-hd { display: flex; align-items: flex-start; gap: 11px; }
+  .type { width: 34px; height: 34px; border-radius: 6px; flex: 0 0 auto; display: grid; place-items: center; font-size: 11px; font-weight: 750; letter-spacing: .2px; }
+  .type.a { background: #eef3ff; color: #2454c6; }
+  .type.b { background: #ecfaf3; color: #0b7a54; }
+  .type.c { background: #fff4e8; color: #96500a; }
+  .type.d { background: #f2f0ff; color: #5335c9; }
+  html[data-theme="dark"] .type.a { background: #17233c; color: #9db9ff; }
+  html[data-theme="dark"] .type.b { background: #10281e; color: #57dfa3; }
+  html[data-theme="dark"] .type.c { background: #2a2011; color: #f0c07a; }
+  html[data-theme="dark"] .type.d { background: #1d1a33; color: #b9a6ff; }
+  .ttl { min-width: 0; flex: 1; }
+  .ttl b { display: block; font-size: 14.5px; font-weight: 640; letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ttl span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 23px; padding: 0 9px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 650; white-space: nowrap; }
+  .pill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.ok i { animation: pulse 2.4s ease-in-out infinite; }
+  .pill.off { background: var(--idle-soft); color: var(--idle); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; margin: 11px 0 0; }
+  .tag { font-size: 11px; font-weight: 550; padding: 2px 7px; border-radius: 4px; background: var(--surface-hover); color: var(--text-2); }
+  .tag.hot { background: var(--accent-soft); color: var(--accent); }
+
+  .metrics { display: grid; grid-template-columns: 1.05fr 1.15fr .95fr; gap: 0; margin: 12px 0 12px; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface-2); }
+  .m { padding: 9px 11px; border-left: 1px solid var(--line); min-width: 0; }
+  .m:first-child { border-left: 0; }
+  .m-k { font-size: 10.5px; color: var(--text-3); font-weight: 550; letter-spacing: .2px; }
+  .m-v { margin-top: 2px; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .m-v span { font-size: 10.5px; font-weight: 500; color: var(--text-3); margin-left: 2px; }
+  .m-meter { height: 3px; border-radius: 2px; background: var(--line-strong); margin-top: 6px; overflow: hidden; }
+  .m-meter i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+  .m-meter i.hot { background: var(--warn); }
+  .m-note { margin-top: 3px; font-size: 10px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m .spark { height: 14px; margin-top: 5px; opacity: .85; }
+
+  .foot { display: flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 11px; border-top: 1px solid var(--line); }
+  .a { height: 28px; padding: 0 9px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid transparent; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 550; border-radius: var(--r-sm); cursor: pointer; }
+  .a:hover { background: var(--surface-hover); color: var(--text); }
+  .a svg { width: 14px; height: 14px; opacity: .8; }
+  .a.danger:hover { color: #d92d20; background: #fef3f2; }
+  html[data-theme="dark"] .a.danger:hover { background: #2a1614; color: #ff8a80; }
+  .more { margin-left: auto; }
+
+  /* mini table view (density alternative) */
+  .listview { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-1); overflow: hidden; margin-top: 22px; }
+  .lv-cap { padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--text-3); display: flex; align-items: center; gap: 8px; }
+  .lv-cap b { color: var(--text); font-size: 12.5px; }
+  .lv-row { display: grid; grid-template-columns: 24px minmax(160px,1.6fr) 150px 1fr 130px 120px; align-items: center; gap: 12px; padding: 0 16px; height: 44px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .lv-row:last-child { border-bottom: 0; }
+  .lv-row:hover { background: var(--surface-hover); }
+  .lv-row .nm { font-weight: 600; font-size: 13px; }
+  .lv-row .mu { color: var(--text-3); }
+  .lv-row .num { font-variant-numeric: tabular-nums; }
+
+  .note { margin-top: 22px; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface); border: 1px dashed var(--line-strong); color: var(--text-2); font-size: 12.5px; line-height: 1.85; }
+  .note b { color: var(--text); }
+  @media (max-width: 1240px) { .grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); } .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; } .sidebar { display: none; } .grid { grid-template-columns: 1fr; } .lv-row { grid-template-columns: 20px 1fr 100px; } .hide-sm { display: none; } }
+
+  /* ============ P A L E T T E S ============ */
+  html[data-palette="indigo"] {
+    --bg: #f5f6fa;
+    --bg-grad: radial-gradient(1200px 480px at 18% -10%, #eeedff 0%, transparent 60%);
+    --accent: #5b5bd6; --accent-ink: #ffffff;
+    --accent-soft: #edecfe; --accent-line: #c8c6f6;
+    --accent-glow: rgba(91, 91, 214, .26);
+  }
+  html[data-palette="indigo"][data-theme="dark"] {
+    --bg: #0a0b12;
+    --bg-grad: radial-gradient(1200px 480px at 18% -10%, #17153a 0%, transparent 60%);
+    --accent: #8c8cf5; --accent-ink: #0a0b12;
+    --accent-soft: #1b1b34; --accent-line: #2b2b52;
+    --accent-glow: rgba(140, 140, 245, .22);
+  }
+
+  html[data-palette="graphite"] {
+    --bg: #f5f5f4;
+    --bg-grad: radial-gradient(1200px 480px at 18% -10%, #ececeb 0%, transparent 60%);
+    --accent: #1f2328; --accent-ink: #ffffff;
+    --accent-soft: #eceef0; --accent-line: #d5d8dc;
+    --accent-glow: rgba(31, 35, 40, .18);
+    --ok: #1a7f5a; --ok-soft: #e6f3ee;
+    --warn: #96590a; --warn-soft: #faf0e2;
+  }
+  html[data-palette="graphite"][data-theme="dark"] {
+    --bg: #0b0c0d;
+    --bg-grad: radial-gradient(1200px 480px at 18% -10%, #17191c 0%, transparent 60%);
+    --accent: #e8e6e1; --accent-ink: #0b0c0d;
+    --accent-soft: #23262a; --accent-line: #3a3f45;
+    --accent-glow: rgba(0, 0, 0, .5);
+    --ok: #4cd6a1; --ok-soft: #10251c;
+    --warn: #f0b054; --warn-soft: #271f10;
+  }
+
+  html[data-palette="teal"] {
+    --bg: #f4f7f8;
+    --bg-grad: radial-gradient(1200px 480px at 18% -10%, #e4f4f6 0%, transparent 60%);
+    --accent: #0f7c8a; --accent-ink: #ffffff;
+    --accent-soft: #e3f3f5; --accent-line: #b6dfe4;
+    --accent-glow: rgba(15, 124, 138, .24);
+    --ok: #0e8f63; --ok-soft: #e5f5ef;
+  }
+  html[data-palette="teal"][data-theme="dark"] {
+    --bg: #080e10;
+    --bg-grad: radial-gradient(1200px 480px at 18% -10%, #0d2429 0%, transparent 60%);
+    --accent: #4fc8d8; --accent-ink: #04191c;
+    --accent-soft: #122a2e; --accent-line: #1e444b;
+    --accent-glow: rgba(79, 200, 216, .2);
+    --ok: #46d3a1; --ok-soft: #0d2a21;
+  }
+
+  html[data-palette="coral"] {
+    --bg: #faf6f3;
+    --bg-grad: radial-gradient(1200px 480px at 18% -10%, #fbe9df 0%, transparent 60%);
+    --accent: #de5b2a; --accent-ink: #ffffff;
+    --accent-soft: #fdeee8; --accent-line: #f6cdb9;
+    --accent-glow: rgba(222, 91, 42, .24);
+    --ok: #1a7f5a; --ok-soft: #e6f3ee;
+  }
+  html[data-palette="coral"][data-theme="dark"] {
+    --bg: #0d0a09;
+    --bg-grad: radial-gradient(1200px 480px at 18% -10%, #2a1710 0%, transparent 60%);
+    --accent: #ff8a5b; --accent-ink: #150a06;
+    --accent-soft: #2b1a13; --accent-line: #4a2b1f;
+    --accent-glow: rgba(255, 138, 91, .18);
+    --ok: #4cd6a1; --ok-soft: #10251c;
+  }
+
+  /* palette switcher */
+  .palette-dock {
+    position: fixed; right: 20px; bottom: 20px; z-index: 50;
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 9px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--line);
+    box-shadow: 0 8px 30px rgba(15, 23, 41, .16);
+  }
+  html[data-theme="dark"] .palette-dock { box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
+  .palette-dock .lbl { font-size: 10.5px; letter-spacing: .6px; text-transform: uppercase; color: var(--text-3); padding: 0 4px; }
+  .sw { width: 24px; height: 24px; border-radius: 5px; border: 2px solid transparent; cursor: pointer; position: relative; }
+  .sw:hover { transform: translateY(-1px); }
+  .sw.on { border-color: var(--text); }
+  .sw.i { background: #5b5bd6; }
+  .sw.g { background: #1f2328; }
+  .sw.t { background: #0f7c8a; }
+  .sw.c { background: #de5b2a; }
+  .palette-name { font-size: 12px; font-weight: 600; color: var(--text-2); min-width: 46px; text-align: center; }
+
+
+  .mock-toast {
+    position: fixed; left: 50%; bottom: 84px; transform: translate(-50%, 12px);
+    background: #111827; color: #fff; font-size: 12.5px; padding: 9px 14px; border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.28); opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease; z-index: 60; white-space: nowrap;
+  }
+  .mock-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  html[data-theme="dark"] .mock-toast { background: #f2f4f8; color: #101828; }
+  .card.is-hidden { display: none; }
+  .view button { cursor: pointer; }
+  .tabs .tab { cursor: pointer; }
+  .pill { user-select: none; }
+
+
+  /* ---- v4: card identity ---- */
+  .card { position: relative; overflow: hidden; }
+  .card::before {
+    content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px;
+    border-radius: 0 2px 2px 0; background: var(--line-strong);
+  }
+  .card[data-status="running"]::before { background: var(--ok); }
+  .card[data-status="updating"]::before { background: var(--warn); }
+  .slotno { font-family: var(--mono); font-size: 10px; letter-spacing: .5px; color: var(--text-3); align-self: flex-start; margin-top: 6px; }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/></svg>
+      </span>
+      <span class="brand-name">MCSManager</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-sec">Workspace</div>
+      <a class="nav-item is-active" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>应用实例</span><span class="nav-count">11</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+        <span>应用市场</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l5-6 4 4 3-4 6 7"/><circle cx="7" cy="6" r="2"/></svg>
+        <span>数据监控</span>
+      </a>
+      <div class="nav-sec">Manage</div>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 8h5M18.5 5.5v5"/></svg>
+        <span>用户管理</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.6"/><rect x="3" y="14" width="18" height="6" rx="1.6"/><circle cx="7" cy="7" r=".9" fill="currentColor"/><circle cx="7" cy="17" r=".9" fill="currentColor"/></svg>
+        <span>节点</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+        <span>设置</span>
+      </a>
+    </nav>
+    <div class="sidebar-foot">
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4v8h8"/></svg>
+        <span>主题模式</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M10 10v10"/></svg>
+        <span>布局模式</span>
+      </a>
+      <div class="who">
+        <span class="avatar">AD</span>
+        <div><div class="who-name">admin</div><div class="who-role">Administrator</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">工作区 <span>/</span> <b>应用实例</b></div>
+      <div class="topbar-right">
+        <span class="kbd">⌘ K</span>
+        <button class="ghost" title="通知">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        </button>
+        <button class="theme" id="themeBtn">DARK</button>
+      </div>
+    </header>
+
+    <div class="scroll"><div class="wrap">
+      <div class="head">
+        <div>
+          <h1 class="h1">应用实例<span class="dim">11 个实例</span></h1>
+          <div class="sub">Unnamed Node · gmod.ltd <span class="dot-sep"></span> 9 个运行中 <span class="dot-sep"></span> 最后同步 12 秒前</div>
+        </div>
+        <div class="head-actions">
+          <button class="btn">批量操作</button>
+          <button class="btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 15.5-6.2M21 12a9 9 0 0 1-15.5 6.2"/><path d="M3 4v5h5M21 20v-5h-5"/></svg>
+            刷新
+          </button>
+          <button class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            新建应用
+          </button>
+        </div>
+      </div>
+
+      <section class="stats">
+        <div class="stat">
+          <div class="stat-top"><span class="stat-k">运行中</span><span class="delta flat">9 / 11</span></div>
+          <div class="stat-v">9<small>个实例</small></div>
+          <div class="stat-foot">
+            <div class="split"><i style="width:82%;background:var(--ok)"></i><i style="width:18%;background:var(--line-strong)"></i></div>
+            <div class="stat-legend"><span><i class="lg" style="background:var(--ok)"></i>运行 9</span><span><i class="lg" style="background:var(--line-strong)"></i>停止 2</span></div>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-k">平均 CPU</span><span class="delta up">+0.4%</span></div>
+          <div class="stat-v">4.6<small>%</small></div>
+          <svg class="spark" viewBox="0 0 200 26" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="0,19 14,17 28,18 42,14 56,16 70,12 84,15 98,10 112,13 126,9 140,12 154,8 168,11 182,7 200,9"/></svg>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-k">内存占用</span><span class="delta flat">46%</span></div>
+          <div class="stat-v">14.2<small>G / 30.7G</small></div>
+          <div class="stat-foot">
+            <div class="split"><i style="width:46%;background:var(--accent)"></i><i style="width:54%;background:var(--line-strong)"></i></div>
+            <div class="stat-legend"><span>节点 gmod.ltd</span><span>容器 3</span></div>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-k">节点延迟</span><span class="delta up">稳定</span></div>
+          <div class="stat-v">12<small>ms</small></div>
+          <svg class="spark" viewBox="0 0 200 26" preserveAspectRatio="none" style="color:var(--ok)"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="0,16 14,15 28,17 42,14 56,15 70,13 84,16 98,14 112,15 126,13 140,16 154,14 168,15 182,13 200,14"/></svg>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <div class="tabs">
+          <button class="tab is-on">全部 <span class="n">11</span></button>
+          <button class="tab">运行中 <span class="n">9</span></button>
+          <button class="tab">已停止 <span class="n">2</span></button>
+        </div>
+        <label class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input placeholder="搜索实例名称、UUID、标签…" />
+        </label>
+        <div class="right-tools">
+          <div class="sel">节点 <b>Unnamed Node</b>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+          <div class="view">
+            <button class="on" title="卡片视图">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </button>
+            <button title="列表视图">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <article class="card" data-status="running">
+          <div class="card-hd">
+            <span class="slotno">U01</span><span class="type a">CS</span>
+            <div class="ttl"><b>CS:S地图下载HTTP服务</b><span>Unnamed Node · 通用控制台程序</span></div>
+            <span class="pill ok"><i></i>运行中</span>
+          </div>
+          <div class="tags"><span class="tag hot">CS:S</span><span class="tag">Tools</span><span class="tag">HTTP</span></div>
+          <div class="metrics">
+            <div class="m">
+              <div class="m-k">CPU</div>
+              <div class="m-v">1<span>%</span></div>
+              <svg class="spark" viewBox="0 0 100 14" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="1.4" points="0,10 12,9 24,11 36,8 48,10 60,7 72,9 84,6 100,8"/></svg>
+            </div>
+            <div class="m">
+              <div class="m-k">内存</div>
+              <div class="m-v">71.7<span>MiB / 512</span></div>
+              <div class="m-meter"><i style="width:14%"></i></div>
+            </div>
+            <div class="m">
+              <div class="m-k">运行时长</div>
+              <div class="m-v">3d 6h</div>
+              <div class="m-note">11-25 19:45 启动</div>
+            </div>
+          </div>
+          <div class="foot">
+            <button class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>停止</button>
+            <button class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 20v-5h5"/></svg>重启</button>
+            <button class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 6l6 4-6 4z" fill="currentColor" stroke="none"/><path d="M12 6l6 4-6 4z" fill="currentColor" stroke="none"/></svg>终端</button>
+            <button class="a more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18" cy="12" r="1.4" fill="currentColor"/></svg></button>
+          </div>
+        </article>
+
+        <article class="card" data-status="running">
+          <div class="card-hd">
+            <span class="slotno">U02</span><span class="type a">CS</span>
+            <div class="ttl"><b>CS:S地图下载器</b><span>Unnamed Node · 通用控制台程序</span></div>
+            <span class="pill ok"><i></i>运行中</span>
+          </div>
+          <div class="tags"><span class="tag hot">CS:S</span><span class="tag">Tools</span></div>
+          <div class="metrics">
+            <div class="m">
+              <div class="m-k">CPU</div>
+              <div class="m-v">0<span>%</span></div>
+              <svg class="spark" viewBox="0 0 100 14" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="1.4" points="0,11 12,11 24,10 36,11 48,11 60,10 72,11 84,10 100,11"/></svg>
+            </div>
+            <div class="m">
+              <div class="m-k">内存</div>
+              <div class="m-v">499.4<span>MiB / 512</span></div>
+              <div class="m-meter"><i class="hot" style="width:97%"></i></div>
+            </div>
+            <div class="m">
+              <div class="m-k">运行时长</div>
+              <div class="m-v">1d 2h</div>
+              <div class="m-note">11-27 23:10 启动</div>
+            </div>
+          </div>
+          <div class="foot">
+            <button class="a">停止</button><button class="a">重启</button><button class="a">终端</button>
+            <button class="a more">⋯</button>
+          </div>
+        </article>
+
+        <article class="card" data-status="running">
+          <div class="card-hd">
+            <span class="slotno">U03</span><span class="type b">ST</span>
+            <div class="ttl"><b>CS起源服务器-公共服</b><span>Unnamed Node · 通用控制台程序</span></div>
+            <span class="pill ok"><i></i>运行中</span>
+          </div>
+          <div class="tags"><span class="tag hot">CS:S</span><span class="tag">Steam</span><span class="tag">Copy</span></div>
+          <div class="metrics">
+            <div class="m">
+              <div class="m-k">CPU</div>
+              <div class="m-v">6<span>%</span></div>
+              <svg class="spark" viewBox="0 0 100 14" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="1.4" points="0,9 12,8 24,10 36,6 48,9 60,5 72,8 84,6 100,7"/></svg>
+            </div>
+            <div class="m">
+              <div class="m-k">内存</div>
+              <div class="m-v">1.23<span>GiB / 2.00</span></div>
+              <div class="m-meter"><i style="width:61%"></i></div>
+            </div>
+            <div class="m">
+              <div class="m-k">玩家</div>
+              <div class="m-v">0<span>/ 32</span></div>
+              <div class="m-note">最近活动 2 分钟前</div>
+            </div>
+          </div>
+          <div class="foot">
+            <button class="a">停止</button><button class="a">重启</button><button class="a">终端</button>
+            <button class="a more">⋯</button>
+          </div>
+        </article>
+
+        <article class="card" data-status="running">
+          <div class="card-hd">
+            <span class="slotno">U04</span><span class="type d">DS</span>
+            <div class="ttl"><b>DeepSeek Harness</b><span>Unnamed Node · 通用控制台程序</span></div>
+            <span class="pill ok"><i></i>运行中</span>
+          </div>
+          <div class="tags"><span class="tag hot">DeepSeek</span><span class="tag">Harness</span><span class="tag">TUI</span></div>
+          <div class="metrics">
+            <div class="m">
+              <div class="m-k">CPU</div>
+              <div class="m-v">1<span>%</span></div>
+              <svg class="spark" viewBox="0 0 100 14" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="1.4" points="0,10 12,9 24,9 36,8 48,10 60,9 72,8 84,9 100,8"/></svg>
+            </div>
+            <div class="m">
+              <div class="m-k">内存</div>
+              <div class="m-v">122.0<span>MiB / 30.7G</span></div>
+              <div class="m-meter"><i style="width:2%"></i></div>
+            </div>
+            <div class="m">
+              <div class="m-k">运行时长</div>
+              <div class="m-v">7h 12m</div>
+              <div class="m-note">今日 19:25 启动</div>
+            </div>
+          </div>
+          <div class="foot">
+            <button class="a">停止</button><button class="a">重启</button><button class="a">终端</button>
+            <button class="a more">⋯</button>
+          </div>
+        </article>
+
+        <article class="card" data-status="stopped">
+          <div class="card-hd">
+            <span class="slotno">U05</span><span class="type c">MK</span>
+            <div class="ttl"><b>MTKV</b><span>Unnamed Node · 通用控制台程序</span></div>
+            <span class="pill off"><i></i>已停止</span>
+          </div>
+          <div class="tags"><span class="tag">Steam</span><span class="tag">SC302</span></div>
+          <div class="metrics">
+            <div class="m"><div class="m-k">CPU</div><div class="m-v">—</div><div class="m-note">无运行数据</div></div>
+            <div class="m"><div class="m-k">内存</div><div class="m-v">—</div><div class="m-note">无运行数据</div></div>
+            <div class="m"><div class="m-k">停止于</div><div class="m-v">2d</div><div class="m-note">11-27 02:18</div></div>
+          </div>
+          <div class="foot">
+            <button class="a">启动</button><button class="a">终端</button>
+            <button class="a more">⋯</button>
+          </div>
+        </article>
+
+        <article class="card" data-status="updating">
+          <div class="card-hd">
+            <span class="slotno">U06</span><span class="type d">LL</span>
+            <div class="ttl"><b>LLBot</b><span>Unnamed Node · 通用控制台程序</span></div>
+            <span class="pill warn"><i></i>更新中</span>
+          </div>
+          <div class="tags"><span class="tag">MCSM</span><span class="tag">TUI</span></div>
+          <div class="metrics">
+            <div class="m">
+              <div class="m-k">CPU</div>
+              <div class="m-v">1<span>%</span></div>
+              <svg class="spark" viewBox="0 0 100 14" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="1.4" points="0,9 12,6 24,10 36,7 48,11 60,8 72,10 84,7 100,9"/></svg>
+            </div>
+            <div class="m">
+              <div class="m-k">内存</div>
+              <div class="m-v">121.7<span>MiB / 1.00G</span></div>
+              <div class="m-meter"><i style="width:12%"></i></div>
+            </div>
+            <div class="m">
+              <div class="m-k">运行时长</div>
+              <div class="m-v">1h 04m</div>
+              <div class="m-note">更新任务进行中</div>
+            </div>
+          </div>
+          <div class="foot">
+            <button class="a">停止</button><button class="a">重启</button><button class="a">终端</button>
+            <button class="a more">⋯</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="listview" id="listview" hidden>
+        <div class="lv-cap"><b>列表视图</b>（同一套信息，切换密度用的备选方案）</div>
+        <div class="lv-row"><span class="pill ok" style="height:18px;padding:0 6px;font-size:10px">运行</span><span class="nm">CS:S地图下载HTTP服务</span><span class="mu">Unnamed Node</span><span class="mu hide-sm">CS:S · Tools · HTTP</span><span class="num">CPU 1%</span><span class="num">71.7 MiB</span></div>
+        <div class="lv-row"><span class="pill ok" style="height:18px;padding:0 6px;font-size:10px">运行</span><span class="nm">CS:S地图下载器</span><span class="mu">Unnamed Node</span><span class="mu hide-sm">CS:S · Tools</span><span class="num">CPU 0%</span><span class="num">499.4 MiB</span></div>
+        <div class="lv-row"><span class="pill off" style="height:18px;padding:0 6px;font-size:10px">停止</span><span class="nm">MTKV</span><span class="mu">Unnamed Node</span><span class="mu hide-sm">Steam · SC302</span><span class="num">—</span><span class="num">—</span></div>
+      </div>
+
+      <div class="note">
+        <b>v5 = v3 卡片 + 你确认的改动：</b>
+        ① 取消 bento 主卡，<b>所有卡片等宽</b>（宽屏 3 列 / 中屏 2 列 / 窄屏 1 列）；
+        ② 保留卡片左侧 <b>3px 状态色条</b>（绿=运行 / 琥珀=更新中 / 灰=停止）与槽位号 U01…；
+        ③ <b>整体收圆角</b>：卡片 8px、控件 6px、标签 4px、胶囊改为 4px 方圆角，进度条/分割条改为直角 2px，头像仍为圆形；
+        ④ 其余沿用 v3：柔和分层阴影、等宽数字、SVG 图标、筛选计数、卡片/列表视图切换。
+      </div>
+    </div></div>
+  </div>
+</div>
+<!-- interactions injected below -->
+
+
+<div class="palette-dock">
+  <span class="lbl">Palette</span>
+  <span class="palette-name" id="pName">靛紫</span>
+  <button class="sw i on" data-p="indigo" title="靛紫 Indigo"></button>
+  <button class="sw g" data-p="graphite" title="石墨 Graphite"></button>
+  <button class="sw t" data-p="teal" title="青碧 Teal"></button>
+  <button class="sw c" data-p="coral" title="珊瑚 Coral"></button>
+</div>
+<div class="mock-toast" id="toast"></div>
+<script>
+  (function () {
+    var NAMES = { indigo: "靛紫", graphite: "石墨", teal: "青碧", coral: "珊瑚" };
+    var toastEl = document.getElementById("toast");
+    var toastTimer = null;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1600);
+    }
+
+    // palette swatches
+    var pName = document.getElementById("pName");
+    var swatches = document.querySelectorAll(".sw");
+    swatches.forEach(function (el) {
+      el.addEventListener("click", function () {
+        var p = el.dataset.p;
+        document.documentElement.dataset.palette = p;
+        swatches.forEach(function (x) { x.classList.toggle("on", x === el); });
+        if (pName) pName.textContent = NAMES[p] || p;
+        toast("配色已切换：" + (NAMES[p] || p));
+      });
+    });
+
+    // theme toggle
+    var themeBtn = document.getElementById("themeBtn");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", function () {
+        var r = document.documentElement;
+        r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+        themeBtn.textContent = r.dataset.theme === "dark" ? "LIGHT" : "DARK";
+      });
+    }
+
+    // status filter
+    var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+    var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabs .tab"));
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        tabs.forEach(function (t) { t.classList.toggle("is-on", t === tab); });
+        var label = tab.textContent || "";
+        var mode = label.indexOf("运行中") >= 0 ? "running" : label.indexOf("已停止") >= 0 ? "stopped" : "all";
+        cards.forEach(function (c) {
+          var st = c.dataset.status;
+          var show = mode === "all" ? true : mode === "stopped" ? st === "stopped" : st !== "stopped";
+          c.classList.toggle("is-hidden", !show);
+        });
+        toast("筛选：" + label.replace(/\s+/g, " ").trim());
+      });
+    });
+
+    // grid / list view toggle
+    var grid = document.querySelector(".grid");
+    var listview = document.getElementById("listview");
+    var viewBtns = Array.prototype.slice.call(document.querySelectorAll(".view button"));
+    viewBtns.forEach(function (btn, idx) {
+      btn.addEventListener("click", function () {
+        viewBtns.forEach(function (b) { b.classList.toggle("on", b === btn); });
+        var isList = idx === 1;
+        if (grid) grid.style.display = isList ? "none" : "";
+        if (listview) listview.hidden = !isList;
+        toast(isList ? "已切换到列表视图" : "已切换到卡片视图");
+      });
+    });
+
+    // fake actions give feedback so the mock does not feel dead
+    document.querySelectorAll(".card .foot .a, .head-actions .btn, .topbar-right .ghost, .theme, .search input, .sel, .kbd").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var label = (el.textContent || el.getAttribute("placeholder") || "").replace(/\s+/g, " ").trim();
+        if (!label) label = el.getAttribute("title") || "按钮";
+        toast("样张演示：点了「" + label.slice(0, 16) + "」（真实功能待接入）");
+      });
+    });
+    document.querySelectorAll(".card .foot .a.more").forEach(function (el) {
+      el.addEventListener("click", function (e) { e.stopPropagation(); toast("更多操作菜单（样张未实现）"); });
+    });
+  })();
+</script>
+
+</body>
+</html>

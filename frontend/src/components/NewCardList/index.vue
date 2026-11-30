@@ -77,7 +77,7 @@ const currentCardCategory = ref<NEW_CARD_TYPE>(NEW_CARD_TYPE.COMMON);
     <div v-if="display" class="new-card-list-container">
       <div class="new-card-list">
         <div class="mb-24">
-          <a-radio-group v-model:value="currentCardCategory" size="large">
+          <a-radio-group v-model:value="currentCardCategory">
             <a-radio-button v-for="item in cardCategoryList" :key="item.value" :value="item.value">
               {{ item.label }}
             </a-radio-button>
@@ -158,14 +158,13 @@ const currentCardCategory = ref<NEW_CARD_TYPE>(NEW_CARD_TYPE.COMMON);
   right: 24px;
   top: 24px;
   background-color: var(--new-card-list-background-color-menu);
-  backdrop-filter: saturate(100%) blur(12px);
   padding: 16px 0px;
   border-radius: 6px;
   border: 1px dashed var(--gray-border-color);
 }
 .card-container-wrapper {
   border: 1px dashed var(--gray-border-color);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 16px;
   overflow: auto;
 }
@@ -178,7 +177,6 @@ const currentCardCategory = ref<NEW_CARD_TYPE>(NEW_CARD_TYPE.COMMON);
   padding: 24px;
 
   background-color: var(--new-card-list-background-color);
-  backdrop-filter: saturate(100%) blur(12px);
   z-index: 998;
   overflow-y: auto;
 
@@ -191,9 +189,7 @@ const currentCardCategory = ref<NEW_CARD_TYPE>(NEW_CARD_TYPE.COMMON);
     cursor: pointer;
   }
   .card-list-container:hover {
-    opacity: 0.8;
-
-    transform: scale(1.02);
+    opacity: 0.9;
   }
 }
 </style>

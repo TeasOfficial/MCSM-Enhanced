@@ -3,12 +3,14 @@ import LayoutCardComponent from "@/components//LayoutCard.vue";
 import NewCardList from "@/components//NewCardList/index.vue";
 import PlaceHolderCard from "@/components//PlaceHolderCard.vue";
 import CardOperator from "@/components/CardOperator.vue";
+import OverviewPageHeader from "@/components/OverviewPageHeader.vue";
 import { useCardDragMove } from "@/hooks/useCardDragMove";
 import { PLACE_HOLDER_CARD, useCardLayoutComputed } from "@/hooks/useCardLayoutComputed";
 import { useMouseEnter } from "@/hooks/useMouseEnter";
 import { useScreen } from "@/hooks/useScreen";
 import { useLayoutConfigStore } from "@/stores/useLayoutConfig";
 import { useLayoutContainerStore } from "@/stores/useLayoutContainerStore";
+import { computed } from "vue";
 import { useRouterParams } from "../hooks/useRouterParams";
 
 const { containerState } = useLayoutContainerStore();
@@ -17,6 +19,20 @@ const { getPageLayoutConfig } = useLayoutConfigStore();
 const currentLayoutConfig = getPageLayoutConfig(currentRoutePath.value);
 const { computedLayout } = useCardLayoutComputed(currentLayoutConfig);
 const { isPhone } = useScreen();
+const isOverviewPage = computed(() => currentRoutePath.value === "/overview");
+
+const getCardMinHeight = (card: ILayoutCard) => {
+  if (!isOverviewPage.value) return card.height;
+
+  const height = Number.parseFloat(card.height);
+  if (card.type === "StatusBlock" && (card.height === "100px" || card.height === "200px")) {
+    return "148px";
+  }
+  if ((card.type === "RequestChart" || card.type === "InstanceChart") && height < 200) {
+    return "200px";
+  }
+  return card.height;
+};
 
 const {
   dragover,
@@ -39,8 +55,9 @@ const showCardOperator = (card: ILayoutCard) => {
 </script>
 
 <template>
-  <main class="main-layout-container">
+  <main class="main-layout-container" :class="{ 'overview-layout': isOverviewPage }">
     <NewCardList v-if="containerState.isDesignMode" ref="newCardList" />
+    <OverviewPageHeader v-if="isOverviewPage && !containerState.isDesignMode" />
 
     <a-row
       v-if="currentLayoutConfig.length > 1"
@@ -56,7 +73,7 @@ const showCardOperator = (card: ILayoutCard) => {
         class="layout-card-col"
         :class="{ 'is-order-mode': containerState.isDesignMode }"
         :data-card-type="card.type"
-        :style="{ minHeight: card.height }"
+        :style="{ minHeight: getCardMinHeight(card) }"
         @mouseenter="() => handleMouseEnter(card.id)"
         @mouseleave="() => handleMouseLeave(card.id)"
       >
@@ -105,7 +122,7 @@ const showCardOperator = (card: ILayoutCard) => {
           <LayoutCardComponent
             :card="currentLayoutConfig[0]"
             :data-id="currentLayoutConfig[0].id"
-            :style="{ minHeight: currentLayoutConfig[0].height }"
+            :style="{ minHeight: getCardMinHeight(currentLayoutConfig[0]) }"
           />
         </a-col>
       </a-row>
@@ -114,8 +131,6 @@ const showCardOperator = (card: ILayoutCard) => {
 </template>
 
 <style lang="scss">
-@import "../assets/variables.scss";
-
 // Hide the EmptyCard component when mobile device.
 @media (max-width: 992px) {
   .layout-card-col[data-card-type="EmptyCard"] {
@@ -141,21 +156,19 @@ const showCardOperator = (card: ILayoutCard) => {
 }
 .main-layout-container {
   position: relative;
-  animation: scaleAnimation 0.6s ease-in-out;
+  animation: fadeIn 0.2s ease-out;
   min-height: 100%;
   margin: auto;
-  padding-bottom: 20px;
+  padding: 4px 1px 28px;
 }
 
-@keyframes scaleAnimation {
+@keyframes fadeIn {
   0% {
-    opacity: 0.02;
-    transform: scale(0.98);
+    opacity: 0;
   }
 
   100% {
     opacity: 1;
-    transform: scale(1);
   }
 }
 </style>

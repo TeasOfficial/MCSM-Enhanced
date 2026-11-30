@@ -1,31 +1,60 @@
 .app-light-theme {
   @extend .app-light-base-color;
 
-  --background-color: rgb(245, 245, 245);
-  --background-color-white: var(--color-gray-1);
-  --drag-background-color: rgb(212, 212, 212);
-  --new-card-list-background-color: rgba(201, 200, 200, 0.2);
-  --new-card-list-background-color-menu: rgba(255, 255, 255, 0.8);
-  --float-box-bg-color: rgba(235, 235, 235, 0.2);
-  --gray-border-color: var(--color-gray-10);
-  --bottom-nav-background-color: rgb(255, 255, 255);
-  --bottom-nav-background-color-hover: rgba(167, 162, 162, 0.26);
+  --background-color: #f4f6f8;
+  --background-color-white: #ffffff;
+  --surface-color: #ffffff;
+  --surface-muted: #f8fafc;
+  --surface-raised: #ffffff;
+  --surface-hover: #f1f5f9;
+  --drag-background-color: #e2e8f0;
+  --new-card-list-background-color: #eef2f6;
+  --new-card-list-background-color-menu: #ffffff;
+  --float-box-bg-color: #ffffff;
+  --gray-border-color: #e2e8f0;
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --bottom-nav-background-color: #ffffff;
+  --bottom-nav-background-color-hover: #f1f5f9;
 
-  --login-panel-bg: rgb(255, 255, 255, 1);
+  --login-panel-bg: #ffffff;
+  --login-overlay-bg: rgba(15, 23, 42, 0.56);
 
-  --app-header-bg: rgba(12, 12, 12, 0.8);
-  --app-header-bg-extend: rgba(12, 12, 12, 0.8);
-  --app-header-text-color: var(--color-gray-5);
+  --app-header-bg: #ffffff;
+  --app-header-bg-extend: #ffffff;
+  --app-header-text-color: #334155;
+  --sidebar-bg: #fbfcfd;
+  --sidebar-text: #59637a;
+  --sidebar-text-muted: #8b92a8;
+  --sidebar-text-strong: #16213a;
+  --sidebar-hover: #eef1f6;
+  --sidebar-active: #eef3ff;
+  --sidebar-active-text: #2563eb;
+  --sidebar-border: #e7eaf0;
 
-  --text-color: var(--color-gray-10);
+  // Console redesign (v5): 8/6/4 radius scale + soft elevation
+  --app-bg-wash: radial-gradient(1200px 420px at 14% -8%, #eef2ff 0%, transparent 62%);
+  --radius-surface: 8px;
+  --radius-control: 6px;
+  --radius-chip: 4px;
+  --shadow-card: 0 1px 2px rgba(15, 23, 41, 0.04), 0 1px 3px rgba(15, 23, 41, 0.03);
+  --shadow-card-hover: 0 2px 4px rgba(15, 23, 41, 0.05), 0 10px 26px rgba(15, 23, 41, 0.07);
 
-  --card-border-color: rgba(0, 0, 0, 0);
-  --card-shadow-color: rgba(0, 0, 0, 0.16);
-  --card-shadow-extend-color: rgba(0, 0, 0, 0.16);
+  --text-color: #1e293b;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --accent-color: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --ok-color: #0d9f6e;
 
-  --card-bottom-background-color: rgba(12, 12, 12, 0.6);
+  --card-border-color: var(--border-color);
+  --card-shadow-color: transparent;
+  --card-shadow-extend-color: transparent;
 
-  --inner-card-hover-bg: linear-gradient(135deg, #e8e8e8 0%, #d4d4d4 100%);
+  --card-bottom-background-color: rgba(15, 23, 42, 0.72);
+
+  --inner-card-hover-bg: #f8fafc;
 }
 
 .app-light-base-color {
@@ -165,9 +194,9 @@
   --color-gray-12: #141414;
   --color-gray-13: #000000;
 
-  --color-primary: var(--color-blue-5);
+  --color-primary: #2563eb;
   --color-danger: var(--color-red-5);
   --color-warning: var(--color-orange-6);
   --color-success: var(--color-green-5);
-  --color-info: var(--color-gray-7);
+  --color-info: #64748b;
 }

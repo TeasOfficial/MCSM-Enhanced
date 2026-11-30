@@ -1,60 +1,128 @@
-import { init, graphic, type ECharts } from "echarts";
-import { onMounted, onUnmounted, ref } from "vue";
+import { useAppConfigStore } from "@/stores/useAppConfigStore";
+import { resolveOverviewChartPalette, withAlpha } from "@/tools/overviewChartPalette";
+import { graphic, init, type ECharts, type EChartsOption } from "echarts";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 
-export function useSimpleChart(dom: string) {
-  let chart = ref<ECharts>();
+function getActivePalette(isDark: boolean) {
+  const reader =
+    typeof window === "undefined" || typeof document === "undefined"
+      ? { getPropertyValue: () => "" }
+      : window.getComputedStyle(document.body);
+  return resolveOverviewChartPalette(reader, isDark);
+}
 
-  onMounted(() => {
-    chart.value = init(document.getElementById(dom));
-    chart.value.setOption(getSimpleChartDefaultOption());
+function useResponsiveChart(dom: string, kind: "overview" | "simple") {
+  const chart = ref<ECharts>();
+  const { isDarkTheme } = useAppConfigStore();
+  let resizeObserver: ResizeObserver | undefined;
+  let dataOption: EChartsOption | undefined;
+
+  const getDefaultOption = (includeSeries = true) => {
+    const palette = getActivePalette(isDarkTheme.value);
+    return kind === "overview"
+      ? {
+          ...getChartDefaultOption(palette),
+          series: includeSeries ? [getOverviewLineSeries(palette)] : []
+        }
+      : getSimpleChartDefaultOption(palette);
+  };
+
+  const getMergedOption = (option?: EChartsOption): EChartsOption => {
+    const base = getDefaultOption();
+    if (!option) return base;
+
+    const baseXAxis = Array.isArray(base.xAxis) ? base.xAxis[0] : base.xAxis;
+    const optionXAxis = Array.isArray(option.xAxis) ? option.xAxis[0] : option.xAxis;
+    const baseYAxis = Array.isArray(base.yAxis) ? base.yAxis[0] : base.yAxis;
+    const optionYAxis = Array.isArray(option.yAxis) ? option.yAxis[0] : option.yAxis;
+    const baseSeries = (Array.isArray(base.series) ? base.series : []) as Record<string, unknown>[];
+    const optionSeries = (Array.isArray(option.series) ? option.series : []) as Record<
+      string,
+      unknown
+    >[];
+
+    return {
+      ...base,
+      ...option,
+      xAxis: {
+        ...baseXAxis,
+        ...optionXAxis
+      },
+      yAxis: {
+        ...baseYAxis,
+        ...optionYAxis
+      },
+      series: baseSeries.map((series, index) => ({
+        ...series,
+        ...(optionSeries[index] ?? {})
+      }))
+    } as EChartsOption;
+  };
+
+  const refreshTheme = () => {
+    chart.value?.setOption(dataOption ? getMergedOption(dataOption) : getDefaultOption(false));
+  };
+
+  onMounted(async () => {
+    await nextTick();
+    const element = document.getElementById(dom);
+    if (!element) return;
+
+    chart.value = init(element);
+    refreshTheme();
+
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => chart.value?.resize());
+      resizeObserver.observe(element);
+    }
   });
 
+  watch(isDarkTheme, refreshTheme);
+
   onUnmounted(() => {
+    resizeObserver?.disconnect();
+    resizeObserver = undefined;
     chart.value?.dispose();
     chart.value = undefined;
   });
 
   return {
     instance: chart,
-    setOption: (v: any) => chart.value?.setOption(v)
+    setOption: (option: EChartsOption) => {
+      dataOption = option;
+      chart.value?.setOption(getMergedOption(option));
+    }
   };
+}
+
+export function useSimpleChart(dom: string) {
+  return useResponsiveChart(dom, "simple");
 }
 
 export function useOverviewChart(dom: string) {
-  let chart = ref<ECharts>();
-
-  onMounted(() => {
-    chart.value = init(document.getElementById(dom));
-    chart.value.setOption(getChartDefaultOption());
-  });
-
-  onUnmounted(() => {
-    chart.value?.dispose();
-    chart.value = undefined;
-  });
-
-  return {
-    instance: chart,
-    setOption: (v: any) => chart.value?.setOption(v)
-  };
+  return useResponsiveChart(dom, "overview");
 }
 
-function getChartDefaultOption() {
+function getChartDefaultOption(
+  palette = resolveOverviewChartPalette({ getPropertyValue: () => "" }, false)
+): EChartsOption {
   return {
+    animationDuration: 260,
+    animationDurationUpdate: 220,
     tooltip: {
       trigger: "axis",
-      backgroundColor: "rgba(20, 24, 35, 0.85)",
-      borderColor: "rgba(67, 145, 250, 0.3)",
+      backgroundColor: palette.tooltipBackground,
+      borderColor: withAlpha(palette.accent, 0.28),
       borderWidth: 1,
-      padding: [6, 10],
+      padding: [7, 10],
       textStyle: {
-        color: "#e0e6f0",
+        color: palette.tooltipText,
         fontSize: 12
       },
       axisPointer: {
         type: "line",
         lineStyle: {
-          color: "rgba(67, 145, 250, 0.5)",
+          color: withAlpha(palette.accent, 0.55),
           width: 1,
           type: "dashed"
         }
@@ -64,7 +132,8 @@ function getChartDefaultOption() {
         const data = p.data;
         const val =
           typeof data === "object" && data !== null && !Array.isArray(data)
-            ? (data as Record<string, unknown>).value ?? (data as Record<string, unknown>).runningInstance
+            ? (data as Record<string, unknown>).value ??
+              (data as Record<string, unknown>).runningInstance
             : Array.isArray(p.value)
               ? p.value[1]
               : p.value;
@@ -74,15 +143,15 @@ function getChartDefaultOption() {
             : p.axisValue;
         const num = Number(val);
         const displayVal = Number.isInteger(num) ? num : num.toFixed(1);
-        return `<span style="color:#94b8e0;font-size:11px">${xVal}</span><br/><span style="font-weight:600;font-size:13px">${displayVal}</span>`;
+        return `<span style="color:${palette.textMuted};font-size:11px">${xVal}</span><br/><span style="color:${palette.text};font-weight:600;font-size:13px">${displayVal}</span>`;
       }
     },
     grid: {
       show: false,
       borderWidth: 0,
-      top: 8,
-      bottom: 30,
-      left: 34,
+      top: 10,
+      bottom: 26,
+      left: 32,
       right: 8
     },
     xAxis: {
@@ -90,28 +159,30 @@ function getChartDefaultOption() {
       show: true,
       axisLabel: {
         fontSize: 10,
-        color: "rgba(160, 180, 210, 0.7)",
-        margin: 4
+        color: palette.textMuted,
+        margin: 6
       },
-      axisLine: { show: true, lineStyle: { color: "rgba(100, 130, 180, 0.2)" } },
+      axisLine: {
+        show: true,
+        lineStyle: { color: withAlpha(palette.border, 0.5) }
+      },
       axisTick: { show: false }
     },
     yAxis: {
       type: "value",
       min: 0,
-      max: 100,
       show: true,
       minInterval: 1,
       axisLabel: {
         formatter: "{value}",
         fontSize: 10,
-        color: "rgba(160, 180, 210, 0.7)",
-        margin: 4
+        color: palette.textMuted,
+        margin: 6
       },
       splitLine: {
         show: true,
         lineStyle: {
-          color: "rgba(100, 130, 180, 0.12)",
+          color: withAlpha(palette.border, 0.22),
           type: "dashed",
           width: 1
         }
@@ -119,46 +190,52 @@ function getChartDefaultOption() {
       axisLine: { show: false },
       axisTick: { show: false }
     },
-    series: [
-      {
-        type: "line",
-        smooth: 0.6,
-        smoothMonotone: "x",
-        showSymbol: false,
-        lineStyle: {
-          color: "rgba(67, 145, 250, 0.95)",
-          width: 1.5,
-          shadowColor: "rgba(67, 145, 250, 0.3)",
-          shadowBlur: 4
-        },
-        areaStyle: {
-          color: new graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: "rgba(67, 145, 250, 0.55)" },
-            { offset: 0.6, color: "rgba(40, 100, 210, 0.15)" },
-            { offset: 1, color: "rgba(17, 60, 150, 0)" }
-          ])
-        }
-      }
-    ]
+    series: []
   };
 }
 
-function getSimpleChartDefaultOption() {
+function getOverviewLineSeries(palette: ReturnType<typeof resolveOverviewChartPalette>) {
   return {
+    type: "line" as const,
+    smooth: 0.6,
+    smoothMonotone: "x" as const,
+    showSymbol: false,
+    lineStyle: {
+      color: palette.accent,
+      width: 1.6,
+      shadowColor: withAlpha(palette.accent, 0.22),
+      shadowBlur: 5
+    },
+    areaStyle: {
+      color: new graphic.LinearGradient(0, 0, 0, 1, [
+        { offset: 0, color: withAlpha(palette.accent, 0.34) },
+        { offset: 0.62, color: withAlpha(palette.accent, 0.09) },
+        { offset: 1, color: withAlpha(palette.accent, 0) }
+      ])
+    }
+  };
+}
+
+function getSimpleChartDefaultOption(
+  palette = resolveOverviewChartPalette({ getPropertyValue: () => "" }, false)
+): EChartsOption {
+  return {
+    animationDuration: 220,
+    animationDurationUpdate: 180,
     tooltip: {
       trigger: "axis",
-      backgroundColor: "rgba(20, 24, 35, 0.85)",
-      borderColor: "rgba(67, 145, 250, 0.3)",
+      backgroundColor: palette.tooltipBackground,
+      borderColor: withAlpha(palette.accent, 0.28),
       borderWidth: 1,
-      padding: [6, 10],
+      padding: [7, 10],
       textStyle: {
-        color: "#e0e6f0",
+        color: palette.tooltipText,
         fontSize: 12
       },
       axisPointer: {
         type: "line",
         lineStyle: {
-          color: "rgba(67, 145, 250, 0.5)",
+          color: withAlpha(palette.accent, 0.55),
           width: 1,
           type: "dashed"
         }
@@ -176,7 +253,7 @@ function getSimpleChartDefaultOption() {
           typeof data === "object" && data !== null && !Array.isArray(data)
             ? data.time
             : p.axisValue;
-        return `<span style="color:#94b8e0;font-size:11px">#${xVal}</span><br/><span style="font-weight:600;font-size:13px">${Number(val).toFixed(1)}<span style="font-size:11px;font-weight:400;margin-left:1px">%</span></span>`;
+        return `<span style="color:${palette.textMuted};font-size:11px">#${xVal}</span><br/><span style="color:${palette.text};font-weight:600;font-size:13px">${Number(val).toFixed(1)}<span style="font-size:11px;font-weight:400;margin-left:1px">%</span></span>`;
       }
     },
     grid: {
@@ -184,7 +261,7 @@ function getSimpleChartDefaultOption() {
       borderWidth: 0,
       top: 6,
       bottom: 4,
-      left: 34,
+      left: 32,
       right: 6
     },
     xAxis: { type: "category", show: false },
@@ -197,13 +274,13 @@ function getSimpleChartDefaultOption() {
       axisLabel: {
         formatter: "{value}%",
         fontSize: 10,
-        color: "rgba(160, 180, 210, 0.7)",
-        margin: 4
+        color: palette.textMuted,
+        margin: 6
       },
       splitLine: {
         show: true,
         lineStyle: {
-          color: "rgba(100, 130, 180, 0.12)",
+          color: withAlpha(palette.border, 0.22),
           type: "dashed",
           width: 1
         }
@@ -218,25 +295,16 @@ function getSimpleChartDefaultOption() {
         smoothMonotone: "x",
         showSymbol: false,
         lineStyle: {
-          color: "rgba(67, 145, 250, 0.95)",
-          width: 1.5,
-          shadowColor: "rgba(67, 145, 250, 0.3)",
-          shadowBlur: 4
+          color: palette.accent,
+          width: 1.6,
+          shadowColor: withAlpha(palette.accent, 0.22),
+          shadowBlur: 5
         },
         areaStyle: {
           color: new graphic.LinearGradient(0, 0, 0, 1, [
-            {
-              offset: 0,
-              color: "rgba(67, 145, 250, 0.55)"
-            },
-            {
-              offset: 0.6,
-              color: "rgba(40, 100, 210, 0.15)"
-            },
-            {
-              offset: 1,
-              color: "rgba(17, 60, 150, 0)"
-            }
+            { offset: 0, color: withAlpha(palette.accent, 0.3) },
+            { offset: 0.62, color: withAlpha(palette.accent, 0.08) },
+            { offset: 1, color: withAlpha(palette.accent, 0) }
           ])
         }
       }

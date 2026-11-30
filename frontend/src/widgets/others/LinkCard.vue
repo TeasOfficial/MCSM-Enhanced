@@ -127,7 +127,7 @@ const deleteLink = (index: number) => {
 
     &:hover {
       scale: 1.3;
-      background-color: rgba(0, 0, 0, 0.05);
+      background-color: var(--surface-hover);
     }
   }
 }

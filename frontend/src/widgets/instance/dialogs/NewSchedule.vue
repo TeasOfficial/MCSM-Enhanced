@@ -208,7 +208,6 @@ defineExpose({
         <a-typography-title :level="5">{{ t("TXT_CODE_d9cfab1b") }}</a-typography-title>
         <a-input-number
           v-model:value="newTask.count"
-          size="large"
           class="w-100"
           :placeholder="t('TXT_CODE_a59981f4')"
         />
@@ -220,7 +219,6 @@ defineExpose({
         <a-typography-title :level="5">{{ t("TXT_CODE_3554dac0") }}</a-typography-title>
         <a-time-picker
           v-model:value="newTask.objTime"
-          size="large"
           :placeholder="$t('TXT_CODE_38591f72')"
           class="w-100"
         />
@@ -233,7 +231,6 @@ defineExpose({
         <a-typography-title :level="5">{{ t("TXT_CODE_d9cfab1b") }}</a-typography-title>
         <a-input-number
           v-model:value="newTask.count"
-          size="large"
           class="w-100"
           :placeholder="t('TXT_CODE_a59981f4')"
         />
@@ -242,7 +239,7 @@ defineExpose({
 
     <a-form-item v-if="newTask.type === ScheduleCreateType.SPECIFY">
       <a-typography-title :level="5">{{ t("TXT_CODE_f3fe5c8e") }}</a-typography-title>
-      <a-date-picker v-model:value="newTask.objTime" show-time size="large" class="w-100" />
+      <a-date-picker v-model:value="newTask.objTime" show-time class="w-100" />
     </a-form-item>
 
     <a-form-item>

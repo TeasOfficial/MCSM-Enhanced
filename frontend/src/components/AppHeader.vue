@@ -31,7 +31,7 @@ const isScroll = computed(() => {
 
 const headerStyle = computed(() => {
   return {
-    "--header-height": isScroll.value ? "60px" : "64px"
+    "--header-height": isScroll.value ? "56px" : "60px"
   };
 });
 
@@ -100,7 +100,7 @@ const openPhoneMenu = (b = false) => {
       </div>
     </div>
   </header>
-  <div v-if="!isPhone" style="height: 64px"></div>
+  <div v-if="!isPhone" style="height: 60px"></div>
 
   <!-- Menus for phone -->
   <header v-if="isPhone" class="app-header-content-for-phone">
@@ -150,6 +150,7 @@ const openPhoneMenu = (b = false) => {
       </template>
     </CardPanel>
   </header>
+  <div v-if="isPhone" style="height: 56px"></div>
 
   <a-drawer
     :width="500"
@@ -175,52 +176,47 @@ const openPhoneMenu = (b = false) => {
 <style lang="scss" scoped>
 @import "@/assets/global.scss";
 
-.nav-button-warning:hover {
-  background-color: rgba(255, 193, 7, 0.34) !important;
-}
-
-.nav-button-success:hover {
-  background-color: rgba(64, 156, 216, 0.12) !important;
-}
-
-.nav-button-danger:hover {
-  background-color: #ff19116f !important;
-}
-
+/* Semantic color classes share one token-based hover surface */
+.nav-button-warning:hover,
+.nav-button-success:hover,
+.nav-button-danger:hover,
 .nav-button-primary:hover {
-  background-color: rgba(255, 255, 255, 0.25) !important;
-}
-
-.nav-button-success:hover {
-  background-color: #48e6635a !important;
+  background-color: var(--surface-hover) !important;
 }
 
 .phone-menu {
   .phone-menu-btn {
     padding: 16px 8px;
-    border-bottom: 1px solid var(--color-gray-4);
-    color: var(--color-gray-12);
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-color);
   }
 
   .phone-menu-btn-active {
-    background-color: rgba(64, 156, 216, 0.12);
+    background-color: var(--accent-soft);
   }
 }
 
 .app-header-content-for-phone {
-  height: 60px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  height: 56px;
   width: 100%;
+  background: var(--app-header-bg);
+  border-bottom: 1px solid var(--border-color);
 
-  // display: flex;
-  // justify-content: space-between;
-  // align-items: center;
-  // margin: 0px;
   .card-panel {
     background-color: var(--app-header-bg);
-    margin-top: 8px;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 8px 12px;
+    height: 56px;
 
     button {
-      color: var(--color-always-white) !important;
+      color: var(--app-header-text-color) !important;
     }
   }
 
@@ -231,14 +227,15 @@ const openPhoneMenu = (b = false) => {
 }
 
 .app-header-wrapper {
-  box-shadow: 0 2px 4px 0 var(--card-shadow-color);
-  background-image: url("@/assets/side.png");
+  box-shadow: none;
+  background-image: none;
   width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
   background-color: var(--app-header-bg);
-  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: none;
   color: var(--app-header-text-color);
 
   position: fixed;
@@ -272,13 +269,15 @@ const openPhoneMenu = (b = false) => {
   .nav-button {
     margin: 0 4px;
     font-size: 14px;
-    transition: all 0.4s;
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease;
     color: var(--app-header-text-color) !important;
     text-align: center;
-    padding: 8px 12px;
+    padding: 7px 12px;
     min-width: 40px;
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     user-select: none;
   }
 
@@ -292,11 +291,14 @@ const openPhoneMenu = (b = false) => {
     font-size: 16px !important;
   }
   .nav-button:hover {
-    background-color: rgba(215, 215, 215, 0.261);
+    background-color: var(--surface-hover);
+    color: var(--accent-color) !important;
   }
 
   .nav-button-active {
-    background-color: rgba(215, 215, 215, 0.35);
+    background-color: var(--accent-soft);
+    color: var(--accent-color) !important;
+    font-weight: 600;
   }
 
   .logo {

@@ -169,7 +169,6 @@ onMounted(async () => {
                   <template v-if="column.key === 'actions'">
                     <a-button
                       class="mr-8"
-                      size="large"
                       @click="newScheduleDialog?.openDialog(record as Schedule)"
                     >
                       {{ t("TXT_CODE_ad207008") }}
@@ -179,7 +178,7 @@ onMounted(async () => {
                       :title="t('TXT_CODE_6ff0668f')"
                       @confirm="deleteSchedule(record.name)"
                     >
-                      <a-button danger size="large">
+                      <a-button danger>
                         {{ t("TXT_CODE_ecbd7449") }}
                         <DeleteOutlined />
                       </a-button>

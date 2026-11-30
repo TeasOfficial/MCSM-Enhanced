@@ -107,6 +107,6 @@ defineExpose({
 }
 
 .docker-card {
-  // border-color: var(--color-primary, #1677ff);
+  // border-color: var(--accent-color);
 }
 </style>

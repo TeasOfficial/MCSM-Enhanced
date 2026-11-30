@@ -2,8 +2,10 @@
 import { ALL_DAEMON_MODE } from "@/config/const";
 import { t } from "@/lang/i18n";
 import type { LayoutCard } from "@/types/index";
+import Sparkline from "@/components/Sparkline.vue";
 import {
   AppstoreOutlined,
+  BarsOutlined,
   CloseOutlined,
   DatabaseOutlined,
   DeleteOutlined,
@@ -19,11 +21,9 @@ import {
 } from "@ant-design/icons-vue";
 import { computed, h, onMounted, ref } from "vue";
 
-import BetweenMenus from "@/components/BetweenMenus.vue";
 import { openMarketDialog } from "@/components/fc";
 import { router } from "@/config/router";
 import { useInstanceTagSearch, useInstanceTagTips } from "@/hooks/useInstanceTag";
-import { useScreen } from "@/hooks/useScreen";
 import { remoteInstances, remoteInstancesGlobal, remoteNodeList } from "@/services/apis";
 import {
   batchDelete,
@@ -35,7 +35,7 @@ import {
 } from "@/services/apis/instance";
 import { reportErrorMsg } from "@/tools/validator";
 import type { AntColumnsType } from "@/types/ant";
-import { INSTANCE_STATUS } from "@/types/const";
+import { INSTANCE_STATUS, INSTANCE_STATUS_CODE } from "@/types/const";
 import { Modal, notification } from "ant-design-vue";
 import { throttle } from "lodash";
 import type { InstanceMoreDetail } from "../hooks/useInstance";
@@ -53,7 +53,6 @@ defineProps<{
   card: LayoutCard;
 }>();
 
-const { isPhone } = useScreen();
 const operationForm = ref({
   instanceName: "",
   currentPage: 1,
@@ -88,6 +87,7 @@ const {
 const isLoading = computed(
   () => loadingNodes.value || loadingInstance.value || isGlobalLoading.value
 );
+const hasRemoteNodes = computed(() => Boolean(nodes.value?.length));
 
 const instancesMoreInfo = computed(() => {
   const newInstances: InstanceMoreDetail[] = [];
@@ -96,6 +96,97 @@ const instancesMoreInfo = computed(() => {
     newInstances.push(instanceMoreInfo);
   }
   return newInstances || [];
+});
+
+const viewMode = ref<"grid" | "list">("grid");
+
+// The list API expects a string status code.
+const setStatusFilter = (value: number | string) => {
+  operationForm.value.status = String(value);
+  handleQueryInstance();
+};
+
+const listRows = computed(() =>
+  instancesMoreInfo.value.map((item) => ({
+    daemonId: currentRemoteNode.value?.uuid,
+    key: item.instanceUuid,
+    name: item.config?.nickname || item.instanceUuid,
+    inst: item
+  }))
+);
+
+const totalCount = computed(() => instancesMoreInfo.value.length);
+const runningCount = computed(
+  () => instancesMoreInfo.value.filter((item) => item.moreInfo?.isRunning).length
+);
+const runningPct = computed(() =>
+  totalCount.value === 0 ? 0 : Math.round((runningCount.value / totalCount.value) * 100)
+);
+const avgCpu = computed(() => {
+  const values = instancesMoreInfo.value
+    .map((item) => Number(item.info?.cpuUsage ?? NaN))
+    .filter((value) => Number.isFinite(value));
+  if (values.length === 0) return "0.0";
+  return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+});
+const memoryText = computed(() => {
+  const used = instancesMoreInfo.value.reduce(
+    (total, item) => total + Number(item.info?.memoryUsage ?? 0),
+    0
+  );
+  const limit = instancesMoreInfo.value.reduce(
+    (total, item) => total + Number(item.info?.memoryLimit ?? 0),
+    0
+  );
+  const fmt = (bytes: number) => {
+    if (bytes <= 0) return "0";
+    const gb = bytes / 1024 / 1024 / 1024;
+    return gb >= 1 ? gb.toFixed(1) + "G" : (bytes / 1024 / 1024).toFixed(0) + "M";
+  };
+  return limit > 0 ? `${fmt(used)}/${fmt(limit)}` : fmt(used);
+});
+const nodeLabel = computed(() =>
+  isGlobalDaemonMode.value
+    ? t("TXT_CODE_a60a421a")
+    : computeNodeName(
+        currentRemoteNode.value?.ip || "",
+        currentRemoteNode.value?.available ?? true,
+        currentRemoteNode.value?.remarks
+      )
+);
+
+// How many trailing samples the telemetry sparklines show.
+const TELEMETRY_SPARK_POINTS = 24;
+
+const hasLatency = computed(() => Number(currentRemoteNode.value?.latency ?? 0) > 0);
+
+const latencyText = computed(() =>
+  hasLatency.value ? String(currentRemoteNode.value?.latency) : "—"
+);
+
+const latencySeries = computed(() =>
+  (currentRemoteNode.value?.latencyChart ?? []).slice(-TELEMETRY_SPARK_POINTS)
+);
+
+// Each instance keeps its own capped CPU sample buffer on the daemon, so align
+// the buffers from the right and average them per index.
+const avgCpuSeries = computed<number[]>(() => {
+  const charts = instancesMoreInfo.value
+    .map((item) => item.info?.cpuMemChart)
+    .filter(
+      (chart): chart is { cpu: number; mem: number }[] => Array.isArray(chart) && chart.length > 0
+    );
+  if (charts.length === 0) return [];
+  const length = Math.min(TELEMETRY_SPARK_POINTS, Math.min(...charts.map((c) => c.length)));
+  const series: number[] = [];
+  for (let index = 0; index < length; index++) {
+    let sum = 0;
+    for (const chart of charts) {
+      sum += Number(chart[chart.length - length + index]?.cpu ?? 0);
+    }
+    series.push(sum / charts.length);
+  }
+  return series;
 });
 
 const initNodes = async () => {
@@ -116,6 +207,17 @@ const initNodes = async () => {
 
 const tableTreeData = ref<any[]>([]);
 
+// The node list is panel-local and carries the panel->daemon latency samples
+// used by the telemetry band, so refresh it together with the instance data.
+const syncNodeStatus = async () => {
+  if (!currentRemoteNode.value || isGlobalDaemonMode.value) return;
+  await getNodes();
+  const fresh = nodes.value?.find((node) => node.uuid === currentRemoteNode.value?.uuid);
+  if (!fresh) return;
+  currentRemoteNode.value.latency = fresh.latency;
+  currentRemoteNode.value.latencyChart = fresh.latencyChart;
+};
+
 const initInstancesData = async (resetPage?: boolean, daemonId?: string, instanceId?: string) => {
   try {
     selectedInstance.value = [];
@@ -123,6 +225,7 @@ const initInstancesData = async (resetPage?: boolean, daemonId?: string, instanc
     if (!currentRemoteNode.value) await initNodes();
 
     if (!isGlobalDaemonMode.value) {
+      await syncNodeStatus();
       await getInstances({
         params: {
           page: operationForm.value.currentPage,
@@ -284,6 +387,13 @@ const handleQueryInstance = throttle(async () => {
   selectedInstance.value = [];
   await initInstancesData();
 }, 600);
+
+const resetInstanceFilters = async () => {
+  operationForm.value.instanceName = "";
+  operationForm.value.status = "";
+  clearTags();
+  await initInstancesData(true);
+};
 
 const toAppDetailPage = (daemonId: string, instanceId: string) => {
   router.push({
@@ -492,7 +602,7 @@ const batchDeleteInstance = async (deleteFile: boolean) => {
         h("p", {}, deleteFile ? t("TXT_CODE_18d2f8ae") : t("TXT_CODE_ac01315a")),
         paths.length > 1
           ? null
-          : h("p", { style: "margin-top: 8px; color: #666;" }, [
+          : h("p", { style: "margin-top: 8px; color: var(--text-secondary);" }, [
               t("TXT_CODE_91d70059"),
               h("br"),
               paths.join()
@@ -538,111 +648,29 @@ onMounted(async () => {
   <div style="min-height: 100%" class="container">
     <a-row :gutter="[24, 24]" style="min-height: 100%">
       <a-col :span="24">
-        <BetweenMenus>
-          <template v-if="!isPhone" #left>
-            <a-typography-title class="mb-0" :level="4">
-              <AppstoreOutlined />
-              {{ card.title }}
-            </a-typography-title>
-          </template>
-          <template #right>
-            <a-dropdown>
-              <template #overlay>
-                <a-menu>
-                  <a-menu-item :key="ALL_DAEMON_MODE" @click="handleChangeNode(globalNode)">
-                    <AppstoreOutlined />
-                    {{ t("TXT_CODE_a60a421a") }}
-                  </a-menu-item>
-                  <a-menu-divider />
-                  <a-menu-item
-                    v-for="item in nodes"
-                    :key="item.uuid"
-                    :disabled="!item.available"
-                    @click="handleChangeNode(item)"
-                  >
-                    <DatabaseOutlined v-if="item.available" />
-                    <FrownOutlined v-else />
-                    {{ computeNodeName(item.ip, item.available, item.remarks) }}
-                  </a-menu-item>
-                  <a-menu-divider />
-                  <a-menu-item key="toNodesPage" @click="toNodesPage()">
-                    <FormOutlined />
-                    {{ t("TXT_CODE_28e53fed") }}
-                  </a-menu-item>
-                </a-menu>
-              </template>
-              <a-button style="max-width: 200px; min-width: 180px; overflow: hidden">
-                <a-typography-text
-                  style="max-width: 145px"
-                  :ellipsis="{ ellipsis: true }"
-                  :content="
-                    isGlobalDaemonMode
-                      ? t('TXT_CODE_a60a421a')
-                      : computeNodeName(
-                        currentRemoteNode?.ip || '',
-                        currentRemoteNode?.available || true,
-                        currentRemoteNode?.remarks
-                      )
-                  "
-                />
-                <DownOutlined />
-              </a-button>
-            </a-dropdown>
-            <a-button
-              type="primary"
-              :disabled="!currentRemoteNode?.available"
-              @click="toMarketPage"
-            >
-              {{ t("TXT_CODE_53408064") }}
-            </a-button>
-          </template>
-          <template #center>
-            <div class="search-input">
-              <a-input-group compact>
-                <a-select
-                  v-model:value="operationForm.status"
-                  style="width: 90px"
-                  @change="handleQueryInstance"
-                >
-                  <a-select-option value="">
-                    {{ t("TXT_CODE_c48f6f64") }}
-                  </a-select-option>
-                  <a-select-option v-for="(p, i) in INSTANCE_STATUS" :key="i" :value="i">
-                    {{ p }}
-                  </a-select-option>
-                </a-select>
-                <a-input
-                  v-model:value.trim="operationForm.instanceName"
-                  :placeholder="t('TXT_CODE_ce132192')"
-                  style="width: calc(100% - 90px)"
-                  @press-enter="handleQueryInstance"
-                  @change="handleQueryInstance"
-                >
-                  <template #suffix>
-                    <search-outlined />
-                  </template>
-                </a-input>
-              </a-input-group>
+        <div class="ip-head">
+          <div class="ip-title-wrap">
+            <h1 class="ip-title">{{ card.title }}</h1>
+            <div class="ip-meta">
+              <span>{{ totalCount }} 个实例</span>
+              <span class="ip-dot"></span>
+              <span>{{ runningCount }} 个运行中</span>
+              <span class="ip-dot"></span>
+              <span>{{ nodeLabel }}</span>
             </div>
-          </template>
-        </BetweenMenus>
-      </a-col>
-      <a-col :span="24">
-        <BetweenMenus>
-          <template v-if="instances || isGlobalDaemonMode" #left>
-            <div v-if="multipleMode && !isGlobalDaemonMode">
-              <a-button class="mr-10" @click="exitMultipleMode">
+          </div>
+          <div class="ip-actions">
+            <template v-if="multipleMode && !isGlobalDaemonMode">
+              <a-button @click="exitMultipleMode">
                 {{ t("TXT_CODE_5366af54") }}
               </a-button>
-
               <a-button
                 v-if="instancesMoreInfo.length === selectedInstance.length"
-                class="mr-10"
                 @click="selectedInstance = []"
               >
                 {{ t("TXT_CODE_df87c46d") }}
               </a-button>
-              <a-button v-else class="mr-10" @click="selectAllInstances">
+              <a-button v-else @click="selectAllInstances">
                 {{ t("TXT_CODE_f466d7a") }}
               </a-button>
               <a-dropdown>
@@ -663,66 +691,223 @@ onMounted(async () => {
                   <DownOutlined />
                 </a-button>
               </a-dropdown>
-            </div>
-            <div v-else>
+              <a-button type="primary" :disabled="!currentRemoteNode?.available" @click="toMarketPage">
+                {{ t("TXT_CODE_53408064") }}
+              </a-button>
+            </template>
+            <template v-else>
               <a-button v-if="!isGlobalDaemonMode" @click="multipleMode = true">
                 {{ t("TXT_CODE_5cb656b9") }}
               </a-button>
-              <a-button class="ml-10" @click="handleQueryInstance">
-                {{ t("TXT_CODE_b76d94e0") }}
+              <a-button @click="handleQueryInstance">{{ t("TXT_CODE_b76d94e0") }}</a-button>
+              <a-button type="primary" :disabled="!currentRemoteNode?.available" @click="toMarketPage">
+                {{ t("TXT_CODE_53408064") }}
               </a-button>
+            </template>
+          </div>
+        </div>
+
+        <div v-if="!isGlobalDaemonMode" class="ip-stats">
+          <div class="ip-stat">
+            <div class="ip-stat-k">{{ t("TXT_CODE_instance.running") }}</div>
+            <div class="ip-stat-v">{{ runningCount }}<small>/ {{ totalCount }}</small></div>
+            <div class="ip-stat-bar"><i :style="{ width: runningPct + '%' }"></i></div>
+          </div>
+          <div class="ip-stat">
+            <div class="ip-stat-k">{{ t("TXT_CODE_instance.avgCpu") }}</div>
+            <div class="ip-stat-v">{{ avgCpu }}<small>%</small></div>
+            <Sparkline class="ip-stat-spark" :points="avgCpuSeries" />
+          </div>
+          <div class="ip-stat">
+            <div class="ip-stat-k">{{ t("TXT_CODE_instance.memory") }}</div>
+            <div class="ip-stat-v">{{ memoryText }}</div>
+          </div>
+          <div class="ip-stat">
+            <div class="ip-stat-k">{{ t("TXT_CODE_instance.nodeLatency") }}</div>
+            <div class="ip-stat-v">
+              {{ latencyText }}<small v-if="hasLatency">ms</small>
             </div>
-          </template>
-          <template v-if="multipleMode && !isGlobalDaemonMode" #center>
-            <a-typography-text>
-              {{ t("TXT_CODE_432cbc38") }}{{ selectedInstance?.length || 0 }}
-              {{ t("TXT_CODE_5cd3b4bd") }}
-            </a-typography-text>
-          </template>
-          <template v-if="instances && !isGlobalDaemonMode" #right>
+            <Sparkline
+              class="ip-stat-spark"
+              :points="latencySeries"
+              color="var(--ok-color)"
+            />
+          </div>
+        </div>
+
+        <div class="ip-toolbar">
+          <div class="ip-seg">
+            <button
+              class="ip-seg-btn"
+              :class="{ on: operationForm.status === '' }"
+              @click="setStatusFilter('')"
+            >
+              {{ t("TXT_CODE_instance.all") }}
+            </button>
+            <button
+              class="ip-seg-btn"
+              :class="{ on: operationForm.status === String(INSTANCE_STATUS_CODE.RUNNING) }"
+              @click="setStatusFilter(INSTANCE_STATUS_CODE.RUNNING)"
+            >
+              {{ t(INSTANCE_STATUS[INSTANCE_STATUS_CODE.RUNNING]) }}
+            </button>
+            <button
+              class="ip-seg-btn"
+              :class="{ on: operationForm.status === String(INSTANCE_STATUS_CODE.STOPPED) }"
+              @click="setStatusFilter(INSTANCE_STATUS_CODE.STOPPED)"
+            >
+              {{ t("TXT_CODE_instance.stopped") }}
+            </button>
+          </div>
+          <a-input-group compact class="ip-search-group">
+            <a-input
+              v-model:value.trim="operationForm.instanceName"
+              :placeholder="t('TXT_CODE_ce132192')"
+              style="width: 230px"
+              @press-enter="handleQueryInstance"
+              @change="handleQueryInstance"
+            >
+              <template #suffix>
+                <search-outlined />
+              </template>
+            </a-input>
+          </a-input-group>
+
+          <a-dropdown>
+            <template #overlay>
+              <a-menu>
+                <a-menu-item :key="ALL_DAEMON_MODE" @click="handleChangeNode(globalNode)">
+                  <AppstoreOutlined />
+                  {{ t("TXT_CODE_a60a421a") }}
+                </a-menu-item>
+                <a-menu-divider />
+                <a-menu-item
+                  v-for="item in nodes"
+                  :key="item.uuid"
+                  :disabled="!item.available"
+                  @click="handleChangeNode(item)"
+                >
+                  <DatabaseOutlined v-if="item.available" />
+                  <FrownOutlined v-else />
+                  {{ computeNodeName(item.ip, item.available, item.remarks) }}
+                </a-menu-item>
+                <a-menu-divider />
+                <a-menu-item key="toNodesPage" @click="toNodesPage()">
+                  <FormOutlined />
+                  {{ t("TXT_CODE_28e53fed") }}
+                </a-menu-item>
+              </a-menu>
+            </template>
+            <a-button class="ip-node-btn">
+              <DatabaseOutlined />
+              <a-typography-text
+                style="max-width: 150px"
+                :ellipsis="{ ellipsis: true }"
+                :content="nodeLabel"
+              />
+              <DownOutlined />
+            </a-button>
+          </a-dropdown>
+
+          <div class="ip-view">
+            <button
+              class="ip-view-btn"
+              :class="{ on: viewMode === 'grid' }"
+              @click="viewMode = 'grid'"
+            >
+              <AppstoreOutlined />
+            </button>
+            <button
+              class="ip-view-btn"
+              :class="{ on: viewMode === 'list' }"
+              @click="viewMode = 'list'"
+            >
+              <BarsOutlined />
+            </button>
+          </div>
+
+          <div v-if="tagTips && tagTips?.length > 0" class="ip-chips">
+            <a-tag
+              v-if="selectedTags.length > 0"
+              color="red"
+              class="group-name-tag"
+              @click="clearTags"
+            >
+              {{ t("TXT_CODE_7333c7f7") }}
+            </a-tag>
+            <a-tag
+              v-for="item in tagTips"
+              :key="item"
+              class="group-name-tag"
+              :class="{ 'group-name-tag-active': isTagSelected(item) }"
+              @click="isTagSelected(item) ? removeTag(item) : selectTag(item)"
+            >
+              {{ item }}
+            </a-tag>
+          </div>
+
+          <div class="ip-toolbar-right">
             <a-pagination
+              v-if="instances && !isGlobalDaemonMode"
               v-model:current="operationForm.currentPage"
               v-model:pageSize="operationForm.pageSize"
               :total="(instances?.maxPage || 0) * operationForm.pageSize"
               show-size-changer
               @change="initInstancesData()"
             />
-          </template>
-        </BetweenMenus>
-      </a-col>
-      <a-col :span="24">
-        <div v-if="tagTips && tagTips?.length > 0" class="instances-tag-container">
-          <a-tag
-            v-if="selectedTags.length > 0"
-            color="red"
-            class="group-name-tag"
-            @click="clearTags"
-          >
-            {{ t("TXT_CODE_7333c7f7") }}
-          </a-tag>
-          <a-tag
-            v-for="item in tagTips"
-            :key="item"
-            class="group-name-tag"
-            :class="{ 'group-name-tag-active': isTagSelected(item) }"
-            @click="isTagSelected(item) ? removeTag(item) : selectTag(item)"
-          >
-            {{ item }}
-          </a-tag>
+          </div>
+        </div>
+
+        <div v-if="multipleMode && !isGlobalDaemonMode" class="ip-multi-hint">
+          {{ t("TXT_CODE_432cbc38") }}{{ selectedInstance?.length || 0 }}
+          {{ t("TXT_CODE_5cd3b4bd") }}
         </div>
       </a-col>
       <a-col v-if="isLoading" :span="24">
         <Loading></Loading>
       </a-col>
 
-      <a-col v-else-if="!isGlobalDaemonMode && instancesMoreInfo?.length > 0" :span="24">
+      <a-col
+        v-else-if="viewMode === 'list' && !isGlobalDaemonMode && instancesMoreInfo?.length > 0"
+        :span="24"
+      >
+        <div class="ip-list">
+          <a-table
+            :data-source="listRows"
+            :columns="instanceTableColumns"
+            :pagination="false"
+            size="small"
+            row-key="key"
+            :scroll="{ x: 'max-content' }"
+          >
+            <template #bodyCell="{ column, record }">
+              <InstanceLine
+                v-if="!record.isLoadMore"
+                :column="column"
+                :record="record"
+                :target-instance-info="record.inst"
+                :target-daemon-id="record.daemonId"
+                @refresh-list="
+                  (daemonId: string, instanceId: string) =>
+                    initInstancesData(false, daemonId, instanceId)
+                "
+              ></InstanceLine>
+            </template>
+          </a-table>
+        </div>
+      </a-col>
+
+      <a-col
+        v-else-if="!isGlobalDaemonMode && instancesMoreInfo?.length > 0"
+        :span="24"
+      >
         <a-row :gutter="[16, 16]">
           <fade-up-animation>
             <a-col
-              v-for="item in instancesMoreInfo"
+              v-for="(item, index) in instancesMoreInfo"
               :key="item.instanceUuid"
               :span="24"
-              :xl="6"
+              :xl="8"
               :lg="8"
               :sm="12"
             >
@@ -733,6 +918,7 @@ onMounted(async () => {
                 :card="card"
                 :target-instance-info="item"
                 :target-daemon-id="currentRemoteNode?.uuid"
+                :index="index"
                 @click="handleSelectInstance(item)"
                 @refresh-list="initInstancesData()"
               />
@@ -768,7 +954,7 @@ onMounted(async () => {
               <template v-if="record.isLoadMore">
                 <div
                   v-if="column.key === 'name'"
-                  style="text-align: center; cursor: pointer; color: var(--color-blue-6)"
+                  style="text-align: center; cursor: pointer; color: var(--accent-color)"
                   @click="loadMoreInstances(record.daemonId)"
                 >
                   {{ t("TXT_CODE_101ef36f") }}
@@ -793,11 +979,57 @@ onMounted(async () => {
       <a-col
         v-else-if="instancesMoreInfo?.length === 0"
         :span="24"
-        class="flex align-center justify-center h-100 w-100 flex-col"
-        style="position: relative"
+        class="instances-empty-col"
       >
-        <div>
-          <Empty :description="t('TXT_CODE_5415f009')" />
+        <div class="instances-empty-panel">
+          <div class="instances-empty-header">
+            <div class="instances-empty-icon">
+              <AppstoreOutlined />
+            </div>
+            <div>
+              <h2>{{ t("TXT_CODE_INSTANCES_EMPTY_TITLE") }}</h2>
+              <p>
+                {{
+                  hasRemoteNodes
+                    ? t("TXT_CODE_INSTANCES_EMPTY_NO_RESULT_DESC")
+                    : t("TXT_CODE_INSTANCES_EMPTY_NO_NODE_DESC")
+                }}
+              </p>
+            </div>
+          </div>
+
+          <div class="instances-empty-steps">
+            <article class="instances-empty-step">
+              <span>01</span>
+              <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_NODE") }}</h3>
+              <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_NODE_DESC") }}</p>
+            </article>
+            <article class="instances-empty-step">
+              <span>02</span>
+              <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_CREATE") }}</h3>
+              <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_CREATE_DESC") }}</p>
+            </article>
+            <article class="instances-empty-step">
+              <span>03</span>
+              <h3>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_MANAGE") }}</h3>
+              <p>{{ t("TXT_CODE_INSTANCES_EMPTY_STEP_MANAGE_DESC") }}</p>
+            </article>
+          </div>
+
+          <div class="instances-empty-actions">
+            <a-button v-if="!hasRemoteNodes" type="primary" @click="toNodesPage">
+              {{ t("TXT_CODE_INSTANCES_EMPTY_GO_NODES") }}
+            </a-button>
+            <a-button v-else type="primary" @click="toMarketPage">
+              {{ t("TXT_CODE_INSTANCES_EMPTY_CREATE_APP") }}
+            </a-button>
+            <a-button @click="initInstancesData(true)">
+              {{ t("TXT_CODE_INSTANCES_EMPTY_RECHECK") }}
+            </a-button>
+            <a-button v-if="hasRemoteNodes" @click="resetInstanceFilters">
+              {{ t("TXT_CODE_INSTANCES_EMPTY_CLEAR_FILTERS") }}
+            </a-button>
+          </div>
         </div>
       </a-col>
     </a-row>
@@ -833,13 +1065,13 @@ onMounted(async () => {
   overflow-y: auto;
 
   .group-name-tag {
-    background-color: var(--color-gray-4);
+    background-color: var(--surface-muted);
     margin: 4px;
     padding: 4px 8px;
     cursor: pointer;
     transition: all 0.3s;
     &:hover {
-      border-color: var(--color-gray-8);
+      border-color: var(--border-strong);
     }
   }
 
@@ -849,4 +1081,366 @@ onMounted(async () => {
     color: var(--color-green-7);
   }
 }
+
+.instances-empty-col {
+  display: flex;
+  min-height: calc(100vh - 260px);
+  align-items: center;
+  justify-content: center;
+}
+
+.instances-empty-panel {
+  width: min(100%, 980px);
+  padding: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-surface);
+  background: var(--surface-color);
+}
+
+.instances-empty-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 26px;
+
+  h2 {
+    margin: 0 0 8px;
+    color: var(--text-color);
+    font-size: 22px;
+  }
+
+  p {
+    max-width: 720px;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+}
+
+.instances-empty-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-surface);
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  font-size: 22px;
+}
+
+.instances-empty-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.instances-empty-step {
+  min-height: 132px;
+  padding: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-surface);
+  background: var(--surface-muted);
+
+  > span {
+    display: block;
+    margin-bottom: 16px;
+    color: var(--accent-color);
+    font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  h3 {
+    margin: 0 0 8px;
+    color: var(--text-color);
+    font-size: 15px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+.instances-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 768px) {
+  .instances-empty-col {
+    min-height: calc(100vh - 220px);
+  }
+
+  .instances-empty-panel {
+    padding: 22px;
+  }
+
+  .instances-empty-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .instances-empty-step {
+    min-height: 0;
+  }
+}
+/* v5 page skeleton: page head + telemetry strip + single toolbar */
+.ip-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 2px 0 16px;
+}
+
+.ip-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 690;
+  letter-spacing: -0.4px;
+  color: var(--text-color);
+}
+
+.ip-title-icon {
+  font-size: 19px;
+  color: var(--accent-color);
+}
+
+.ip-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.ip-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.ip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.ip-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ip-stat {
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-surface);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-card);
+}
+
+.ip-stat-k {
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--text-muted);
+}
+
+.ip-stat-v {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 680;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-color);
+}
+
+.ip-stat-v small {
+  margin-left: 3px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ip-stat-spark {
+  margin-top: 6px;
+}
+
+.ip-stat-bar {
+  height: 4px;
+  margin-top: 9px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-hover);
+}
+
+.ip-stat-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ok-color);
+}
+
+.ip-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ip-node-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ip-toolbar-right {
+  margin-left: auto;
+}
+
+.ip-chips {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.ip-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.ip-list :deep(.ant-table) {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-surface);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-card);
+}
+
+.ip-list :deep(.ant-table-thead > tr > th) {
+  height: 34px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.ip-list :deep(.ant-table-tbody > tr > td) {
+  height: 46px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.ip-list :deep(.ant-table-tbody > tr:last-child > td) {
+  border-bottom: 0;
+}
+
+.ip-list :deep(.ant-table-tbody > tr:hover > td) {
+  background: var(--surface-hover);
+}
+
+.ip-multi-hint {
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 992px) {
+  .ip-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ip-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--surface-hover);
+}
+
+.ip-seg-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.ip-seg-btn:hover {
+  color: var(--text-color);
+}
+
+.ip-seg-btn.on {
+  background: var(--surface-color);
+  color: var(--text-color);
+  font-weight: 650;
+  box-shadow: var(--shadow-card);
+}
+
+.ip-view {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--surface-hover);
+}
+
+.ip-view-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ip-view-btn.on {
+  background: var(--surface-color);
+  color: var(--text-color);
+  box-shadow: var(--shadow-card);
+}
+.ip-toolbar > :deep(.ant-input-group) {
+  display: inline-flex;
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.ip-toolbar > :deep(.ant-input-group-wrapper) {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.ip-search-group {
+  display: inline-flex !important;
+  width: auto !important;
+}
+
 </style>

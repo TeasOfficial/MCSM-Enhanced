@@ -90,6 +90,6 @@ onMounted(() => {
   left: 50%;
   transform: translate(-50%, -50%);
   text-align: center;
-  color: #ff4d4f;
+  color: var(--color-danger);
 }
 </style>

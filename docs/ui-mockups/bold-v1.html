@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bold Editorial 样张 · 应用实例</title>
+<style>
+  :root {
+    --paper: #f3efe6;
+    --surface: #fffdf7;
+    --ink: #12100c;
+    --ink-2: #4a453b;
+    --ink-3: #7d7669;
+    --line: #12100c;
+    --accent: #ff4d00;
+    --accent-2: #c8f042;
+    --ok: #118a4c;
+    --warn: #a35b00;
+    --shadow: 6px 6px 0 var(--ink);
+    --shadow-sm: 3px 3px 0 var(--ink);
+    --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, monospace;
+  }
+  html[data-theme="dark"] {
+    --paper: #121110;
+    --surface: #1b1917;
+    --ink: #f4f1ea;
+    --ink-2: #b9b3a6;
+    --ink-3: #8a8377;
+    --line: #f4f1ea;
+    --accent: #ff6a26;
+    --accent-2: #d2f65f;
+    --ok: #52d98a;
+    --warn: #ffb347;
+    --shadow: 6px 6px 0 #000;
+    --shadow-sm: 3px 3px 0 #000;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .app { display: grid; grid-template-columns: 216px minmax(0, 1fr); height: 100vh; }
+
+  .sidebar { display: flex; flex-direction: column; background: var(--surface); border-right: 2px solid var(--line); padding: 16px 12px; }
+  .brand { display: flex; align-items: center; gap: 9px; padding: 4px 6px 16px; border-bottom: 2px solid var(--line); margin-bottom: 14px; }
+  .brand-sq { width: 22px; height: 22px; background: var(--accent); border: 2px solid var(--line); }
+  .brand-name { font-family: var(--mono); font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-sec { font-family: var(--mono); font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-3); padding: 14px 6px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 9px; text-decoration: none; color: var(--ink-2); font-size: 13.5px; font-weight: 600; border: 2px solid transparent; }
+  .nav-item:hover { border-color: var(--line); }
+  .nav-item.is-active { background: var(--accent); border-color: var(--line); color: #12100c; box-shadow: var(--shadow-sm); }
+  .nav-item.is-active .nav-c { background: #12100c; color: var(--accent-2); }
+  .nav-c { margin-left: auto; font-family: var(--mono); font-size: 10px; padding: 0 5px; border: 1px solid currentColor; }
+  .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; border-top: 2px solid var(--line); padding-top: 12px; }
+
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .topbar { height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 2px solid var(--line); background: var(--surface); flex: 0 0 auto; }
+  .stamp { font-family: var(--mono); font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; border: 2px solid var(--line); padding: 2px 7px; background: var(--accent-2); color: #12100c; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .sq-btn { font-family: var(--mono); font-size: 11px; padding: 6px 10px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: var(--shadow-sm); }
+  .sq-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
+
+  .scroll { overflow: auto; padding: 22px 24px 40px; }
+  .wrap { max-width: 1280px; }
+  .page-head { display: flex; align-items: flex-end; gap: 18px; margin-bottom: 18px; }
+  .h1 { margin: 0; font-size: 38px; line-height: 1; font-weight: 850; letter-spacing: -1.2px; }
+  .h1 em { font-style: normal; color: var(--accent); }
+  .kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-3); margin-bottom: 7px; }
+  .head-actions { margin-left: auto; display: flex; gap: 10px; }
+  .btn { font-size: 13px; font-weight: 700; padding: 9px 16px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: var(--shadow-sm); }
+  .btn:hover { background: var(--accent-2); color: #12100c; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent); filter: brightness(1.05); color: #fff; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .stat { border: 2px solid var(--line); background: var(--surface); padding: 14px 16px; box-shadow: var(--shadow); }
+  .stat:nth-child(2) { box-shadow: 6px 6px 0 var(--accent); }
+  .stat-k { font-family: var(--mono); font-size: 9.5px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--ink-3); }
+  .stat-v { font-family: var(--mono); font-size: 26px; font-weight: 800; letter-spacing: -1px; margin-top: 4px; }
+  .stat-v small { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+  .stat-note { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .segs { display: inline-flex; border: 2px solid var(--line); box-shadow: var(--shadow-sm); }
+  .seg { font-family: var(--mono); font-size: 11.5px; letter-spacing: .4px; padding: 7px 13px; border: 0; border-right: 2px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+  .seg:last-child { border-right: 0; }
+  .seg.is-on { background: var(--ink); color: var(--paper); }
+  .search { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; min-width: 260px; border: 2px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); }
+  .search input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 13px; color: var(--ink); }
+  .search input::placeholder { color: var(--ink-3); font-family: var(--mono); font-size: 11.5px; letter-spacing: .3px; }
+  .sel { margin-left: auto; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 2px solid var(--line); background: var(--surface); font-family: var(--mono); font-size: 11.5px; box-shadow: var(--shadow-sm); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 18px; }
+  .card { border: 2px solid var(--line); background: var(--surface); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
+  .card:hover { transform: translate(-2px, -2px); box-shadow: 9px 9px 0 var(--ink); }
+  .card-head { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-bottom: 2px solid var(--line); }
+  .card-name { font-size: 16px; font-weight: 800; letter-spacing: -.2px; }
+  .card-node { font-family: var(--mono); font-size: 10px; letter-spacing: .5px; color: var(--ink-3); margin-top: 2px; text-transform: uppercase; }
+  .badge { margin-left: auto; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 4px 8px; border: 2px solid var(--line); white-space: nowrap; }
+  .badge.run { background: var(--accent-2); color: #12100c; }
+  .badge.stop { background: transparent; color: var(--ink-3); }
+  .badge.warn { background: var(--accent); color: #fff; }
+  .card-tags { display: flex; gap: 6px; padding: 10px 14px 0; flex-wrap: wrap; }
+  .tg { font-family: var(--mono); font-size: 10px; letter-spacing: .4px; padding: 2px 6px; border: 1px solid var(--line); color: var(--ink-2); }
+  .card-body { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); margin: 12px 14px; border: 2px solid var(--line); }
+  .cell { padding: 9px 11px; border-right: 2px solid var(--line); }
+  .cell:last-child { border-right: 0; }
+  .cell-k { font-family: var(--mono); font-size: 9px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--ink-3); }
+  .cell-v { font-family: var(--mono); font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .cell-v span { font-size: 10.5px; color: var(--ink-3); font-weight: 500; }
+  .card-foot { display: flex; align-items: center; gap: 8px; padding: 0 14px 13px; }
+  .act { font-family: var(--mono); font-size: 11px; letter-spacing: .4px; padding: 6px 10px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .act:hover { background: var(--accent-2); color: #12100c; }
+  .act.danger { color: var(--accent); border-color: var(--accent); }
+  .act.danger:hover { background: var(--accent); color: #fff; }
+  .card-foot .act:last-child { margin-left: auto; }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .6px; color: var(--ink-3); text-transform: uppercase; }
+  .pg { display: flex; gap: 6px; }
+  .pg b { width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid var(--line); background: var(--surface); font-weight: 700; font-size: 12px; cursor: pointer; }
+  .pg b.on { background: var(--ink); color: var(--paper); }
+  .note { margin-top: 24px; border: 2px dashed var(--line); padding: 14px 16px; font-size: 12.5px; line-height: 1.8; color: var(--ink-2); background: var(--surface); }
+  .note b { color: var(--ink); }
+  @media (max-width: 960px) { .app { grid-template-columns: 1fr; } .sidebar { display: none; } .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .grid { grid-template-columns: 1fr; } .h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-sq"></span><span class="brand-name">MCSMANAGER</span></div>
+    <nav class="nav">
+      <div class="nav-sec">Workspace</div>
+      <a class="nav-item is-active" href="#"><span>◱</span><span>应用实例</span><span class="nav-c">11</span></a>
+      <a class="nav-item" href="#"><span>▤</span><span>应用市场</span></a>
+      <a class="nav-item" href="#"><span>◔</span><span>数据监控</span></a>
+      <div class="nav-sec">Manage</div>
+      <a class="nav-item" href="#"><span>◍</span><span>用户管理</span></a>
+      <a class="nav-item" href="#"><span>◈</span><span>节点</span></a>
+      <a class="nav-item" href="#"><span>⚙</span><span>设置</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <a class="nav-item" href="#"><span>◐</span><span>主题模式</span></a>
+      <a class="nav-item" href="#"><span>▦</span><span>布局模式</span></a>
+      <a class="nav-item" href="#"><span>◉</span><span>个人资料</span></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="stamp">Panel / Instances</span>
+      <div class="topbar-right">
+        <button class="sq-btn" id="themeBtn">DARK</button>
+        <button class="sq-btn">⌕</button>
+        <button class="sq-btn">◉ ADMIN</button>
+      </div>
+    </header>
+
+    <div class="scroll"><div class="wrap">
+      <div class="page-head">
+        <div>
+          <div class="kicker">Unnamed Node · gmod.ltd · 11 instances</div>
+          <h1 class="h1">应用<em>实例</em></h1>
+        </div>
+        <div class="head-actions">
+          <button class="btn">批量操作</button>
+          <button class="btn">刷新</button>
+          <button class="btn btn-primary">+ 新建应用</button>
+        </div>
+      </div>
+
+      <section class="stats">
+        <div class="stat"><div class="stat-k">Running</div><div class="stat-v">09<small> / 11</small></div><div class="stat-note">全部节点在线</div></div>
+        <div class="stat"><div class="stat-k">CPU avg</div><div class="stat-v">4.6<small> %</small></div><div class="stat-note">峰值 6.0%</div></div>
+        <div class="stat"><div class="stat-k">Memory</div><div class="stat-v">14.2<small> G</small></div><div class="stat-note">30.7G 总量 · 46%</div></div>
+        <div class="stat"><div class="stat-k">Uptime avg</div><div class="stat-v">6.4<small> D</small></div><div class="stat-note">最长 5d 1h</div></div>
+      </section>
+
+      <div class="toolbar">
+        <div class="segs">
+          <button class="seg is-on">ALL</button><button class="seg">RUNNING</button><button class="seg">STOPPED</button>
+        </div>
+        <label class="search">⌕<input placeholder="search instances…" /></label>
+        <div class="sel">NODE: gmod.ltd ▾</div>
+      </div>
+
+      <div class="grid">
+        <article class="card">
+          <div class="card-head">
+            <div><div class="card-name">CS:S地图下载HTTP服务</div><div class="card-node">通用控制台程序 · 03-D-06H</div></div>
+            <span class="badge run">Running</span>
+          </div>
+          <div class="card-tags"><span class="tg">CS:S</span><span class="tg">Tools</span><span class="tg">HTTP</span></div>
+          <div class="card-body">
+            <div class="cell"><div class="cell-k">CPU</div><div class="cell-v">1<span>%</span></div></div>
+            <div class="cell"><div class="cell-k">Memory</div><div class="cell-v">71.7<span>M</span></div></div>
+            <div class="cell"><div class="cell-k">Uptime</div><div class="cell-v">3d 6h</div></div>
+          </div>
+          <div class="card-foot"><button class="act">STOP</button><button class="act">RESTART</button><button class="act">TERM</button><button class="act danger">DEL</button></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div><div class="card-name">CS:S地图下载器</div><div class="card-node">通用控制台程序 · 01-D-02H</div></div>
+            <span class="badge run">Running</span>
+          </div>
+          <div class="card-tags"><span class="tg">CS:S</span><span class="tg">Tools</span></div>
+          <div class="card-body">
+            <div class="cell"><div class="cell-k">CPU</div><div class="cell-v">0<span>%</span></div></div>
+            <div class="cell"><div class="cell-k">Memory</div><div class="cell-v">499<span>M</span></div></div>
+            <div class="cell"><div class="cell-k">Uptime</div><div class="cell-v">1d 2h</div></div>
+          </div>
+          <div class="card-foot"><button class="act">STOP</button><button class="act">RESTART</button><button class="act">TERM</button><button class="act danger">DEL</button></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div><div class="card-name">CS起源服务器-公共服</div><div class="card-node">通用控制台程序 · 05-D-01H</div></div>
+            <span class="badge run">Running</span>
+          </div>
+          <div class="card-tags"><span class="tg">CS:S</span><span class="tg">Steam</span><span class="tg">Copy</span></div>
+          <div class="card-body">
+            <div class="cell"><div class="cell-k">CPU</div><div class="cell-v">6<span>%</span></div></div>
+            <div class="cell"><div class="cell-k">Memory</div><div class="cell-v">1.23<span>G</span></div></div>
+            <div class="cell"><div class="cell-k">Uptime</div><div class="cell-v">5d 1h</div></div>
+          </div>
+          <div class="card-foot"><button class="act">STOP</button><button class="act">RESTART</button><button class="act">TERM</button><button class="act danger">DEL</button></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div><div class="card-name">DeepSeek Harness</div><div class="card-node">通用控制台程序 · 00-D-07H</div></div>
+            <span class="badge run">Running</span>
+          </div>
+          <div class="card-tags"><span class="tg">DeepSeek</span><span class="tg">Harness</span><span class="tg">TUI</span></div>
+          <div class="card-body">
+            <div class="cell"><div class="cell-k">CPU</div><div class="cell-v">1<span>%</span></div></div>
+            <div class="cell"><div class="cell-k">Memory</div><div class="cell-v">122<span>M</span></div></div>
+            <div class="cell"><div class="cell-k">Uptime</div><div class="cell-v">7h 12m</div></div>
+          </div>
+          <div class="card-foot"><button class="act">STOP</button><button class="act">RESTART</button><button class="act">TERM</button><button class="act danger">DEL</button></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div><div class="card-name">MTKV</div><div class="card-node">通用控制台程序 · 已停止</div></div>
+            <span class="badge stop">Stopped</span>
+          </div>
+          <div class="card-tags"><span class="tg">Steam</span><span class="tg">SC302</span></div>
+          <div class="card-body">
+            <div class="cell"><div class="cell-k">CPU</div><div class="cell-v">—</div></div>
+            <div class="cell"><div class="cell-k">Memory</div><div class="cell-v">—</div></div>
+            <div class="cell"><div class="cell-k">Uptime</div><div class="cell-v">—</div></div>
+          </div>
+          <div class="card-foot"><button class="act">START</button><button class="act">TERM</button><button class="act danger">DEL</button></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div><div class="card-name">LLBot</div><div class="card-node">通用控制台程序 · 00-D-01H</div></div>
+            <span class="badge warn">Updating</span>
+          </div>
+          <div class="card-tags"><span class="tg">MCSM</span><span class="tg">TUI</span></div>
+          <div class="card-body">
+            <div class="cell"><div class="cell-k">CPU</div><div class="cell-v">1<span>%</span></div></div>
+            <div class="cell"><div class="cell-k">Memory</div><div class="cell-v">121<span>M</span></div></div>
+            <div class="cell"><div class="cell-k">Uptime</div><div class="cell-v">1h 04m</div></div>
+          </div>
+          <div class="card-foot"><button class="act">STOP</button><button class="act">RESTART</button><button class="act">TERM</button><button class="act danger">DEL</button></div>
+        </article>
+      </div>
+
+      <div class="foot"><span>Showing 6 / 11</span><div class="pg"><b>‹</b><b class="on">1</b><b>›</b></div></div>
+
+      <div class="note">
+        <b>样张 B：Bold Editorial（强硬编辑风）</b>——2px 硬边框 + 实心偏移投影、直角、橙色+酸性黄点缀、大号标题、等宽大写小标签、按钮按下有位移反馈。
+        这是与 MCSM 原版差异最大的一条路（原版是柔和白色卡片+圆角+浅灰）。
+      </div>
+    </div></div>
+  </div>
+</div>
+<script>
+  const b = document.getElementById("themeBtn");
+  b.addEventListener("click", () => {
+    const r = document.documentElement;
+    r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+    b.textContent = r.dataset.theme === "dark" ? "LIGHT" : "DARK";
+  });
+</script>
+</body>
+</html>

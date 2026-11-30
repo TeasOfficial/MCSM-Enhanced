@@ -26,17 +26,20 @@ defineProps<{
 <style scoped lang="scss">
 .action-btn-item {
   padding: 20px 12px;
-  border: 1px solid var(--color-gray-3);
-  background-color: var(--color-gray-2);
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-muted);
 
   cursor: pointer;
   user-select: none;
-  transition: all 0.4s;
-  border-radius: 6px;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+  border-radius: 8px;
 
   &:hover {
-    border: 1px solid var(--color-gray-8);
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.16);
+    border-color: var(--border-strong);
+    background-color: var(--surface-hover);
+    box-shadow: none;
   }
 }
 </style>

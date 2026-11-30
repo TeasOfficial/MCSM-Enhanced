@@ -14,9 +14,9 @@
 <style lang="less">
 .is-order-mode[data-card-type="EmptyCard"] {
   .layout-card-container {
-    border: 1px dashed var(--gray-border-color);
-    background-color: var(--color-gray-3);
-    border-radius: 6px;
+    border: 1px dashed var(--border-color);
+    background-color: var(--surface-muted);
+    border-radius: var(--radius-surface);
     height: 100%;
   }
 }

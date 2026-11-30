@@ -292,7 +292,6 @@ onMounted(async () => {
                 <a-form-item :label="t('TXT_CODE_482e7583')" class="mb-8">
                   <a-range-picker
                     v-model:value="queryForm.timeRange"
-                    size="large"
                     show-time
                     style="width: 340px"
                     @change="search()"
@@ -470,7 +469,7 @@ onMounted(async () => {
 
   .audit-content-scope {
     font-size: 12px;
-    color: var(--color-gray-7);
+    color: var(--text-muted);
     margin-top: 2px;
   }
 }
@@ -478,9 +477,9 @@ onMounted(async () => {
 .audit-sentence {
   font-size: 14px;
   padding: 8px 12px;
-  border-radius: 6px;
-  background: var(--color-gray-2);
-  border: 1px solid var(--color-gray-4);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
 }
 
 .audit-extra-value {
@@ -491,10 +490,11 @@ onMounted(async () => {
   max-height: 320px;
   overflow: auto;
   padding: 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 12px;
-  background: var(--color-gray-2);
-  border: 1px solid var(--color-gray-4);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
   white-space: pre-wrap;
   word-break: break-all;
 }

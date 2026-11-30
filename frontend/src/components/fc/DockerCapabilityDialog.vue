@@ -136,7 +136,6 @@ onMounted(() => {
                 <a-input
                   v-model:value="record[String(column.dataIndex)]"
                   class="w-full"
-                  size="large"
                   :placeholder="(column as any).placeholder"
                 />
               </a-form-item>
@@ -156,7 +155,6 @@ onMounted(() => {
                 <a-select
                   v-model:value="record[String(column.dataIndex)]"
                   class="w-full"
-                  size="large"
                   :placeholder="(column as any).placeholder"
                   :options="[
                     { label: t('TXT_CODE_a1d885c1'), value: 'add' },

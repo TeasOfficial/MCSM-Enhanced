@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CardPanel from "@/components/CardPanel.vue";
+import Sparkline from "@/components/Sparkline.vue";
 import { openInstanceTagsEditor, useDeleteInstanceDialog } from "@/components/fc/index";
 import { useAppRouters } from "@/hooks/useAppRouters";
 import { useLayoutCardTools } from "@/hooks/useCardTools";
@@ -14,17 +15,16 @@ import {
 } from "@/services/apis/instance";
 import { useLayoutContainerStore } from "@/stores/useLayoutContainerStore";
 import { arrayFilter } from "@/tools/array";
-import { formatMemoryUsage } from "@/tools/memory";
 import { parseTimestamp } from "@/tools/time";
 import { reportErrorMsg } from "@/tools/validator";
 import type { InstanceDetail, LayoutCard } from "@/types/index";
 import {
-  CheckCircleOutlined,
   CloseOutlined,
   CloudDownloadOutlined,
   CodeOutlined,
   DeleteOutlined,
-  ExclamationCircleOutlined,
+  LoadingOutlined,
+  MoreOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
   RedoOutlined,
@@ -33,13 +33,14 @@ import {
 } from "@ant-design/icons-vue";
 import { message, Modal } from "ant-design-vue";
 import _ from "lodash";
-import prettyBytes, { type Options as PrettyOptions } from "pretty-bytes";
 import { computed, ref } from "vue";
 
 const props = defineProps<{
   card: LayoutCard;
   targetInstanceInfo?: InstanceDetail;
   targetDaemonId?: string;
+  /** Position inside the current list page, used for the U01-style slot label. */
+  index?: number;
 }>();
 
 const emits = defineEmits(["refreshList"]);
@@ -50,13 +51,12 @@ const { toPage } = useAppRouters();
 const instanceId = props.targetInstanceInfo?.instanceUuid || getMetaOrRouteValue("instanceId");
 const daemonId = props.targetDaemonId || getMetaOrRouteValue("daemonId");
 
-const { statusText, isRunning, isStopped, instanceTypeText, instanceInfo, isStarting } =
-  useInstanceInfo({
-    instanceId: props.targetInstanceInfo ? undefined : instanceId,
-    daemonId: props.targetInstanceInfo ? undefined : daemonId,
-    autoRefresh: props.targetInstanceInfo ? false : true,
-    instanceInfo: props.targetInstanceInfo ? ref(props.targetInstanceInfo) : undefined
-  });
+const { statusText, isRunning, isStopped, instanceInfo, isStarting } = useInstanceInfo({
+  instanceId: props.targetInstanceInfo ? undefined : instanceId,
+  daemonId: props.targetInstanceInfo ? undefined : daemonId,
+  autoRefresh: props.targetInstanceInfo ? false : true,
+  instanceInfo: props.targetInstanceInfo ? ref(props.targetInstanceInfo) : undefined
+});
 
 const operationConfig = {
   params: {
@@ -71,29 +71,147 @@ const { isLoading: restartLoading, execute: executeRestart } = restartInstance()
 const { isLoading: killLoading, execute: executeKill } = killInstance();
 const { isLoading: updateLoading, execute: executeUpdate } = updateInstance();
 
-const prettyBytesConfig: PrettyOptions = {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  binary: true
+// v5 cards show values in a 3-column grid, so values must stay short.
+const compactBytes = (bytes?: number | null): string => {
+  const v = Number(bytes ?? 0);
+  if (!Number.isFinite(v) || v <= 0) return "0";
+  const units = ["B", "K", "M", "G", "T"];
+  let n = v;
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i += 1;
+  }
+  const digits = i === 0 ? 0 : n >= 100 ? 0 : 1;
+  return `${n.toFixed(digits)}${units[i]}`;
 };
 
-const formatStorageUsage = (usage?: number, limit?: number) => {
-  const fUsage = prettyBytes(usage ?? 0, prettyBytesConfig);
-  const fLimit = prettyBytes(limit ?? 0, prettyBytesConfig);
-  return limit ? `${fUsage} / ${fLimit}` : fUsage;
+const formatUptime = (startedAt?: number): string => {
+  const started = Number(startedAt ?? 0);
+  if (!started) return "—";
+  const minutes = Math.max(0, Math.floor((Date.now() - started) / 60000));
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ${minutes % 60}m`;
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
 };
 
-const formatNetworkSpeed = (bytes?: number) =>
-  prettyBytes(bytes ?? 0, {
-    ...prettyBytesConfig,
-    binary: false
-  }) + "/s";
+const compactPair = (usage?: number | null, limit?: number | null): string => {
+  const used = compactBytes(usage);
+  return limit ? `${used}/${compactBytes(limit)}` : used;
+};
 
-const formatTrafficUsage = (bytes?: number) =>
-  prettyBytes(bytes ?? 0, {
-    ...prettyBytesConfig,
-    binary: false
-  });
+// Two-character badge for the type block. Keys mirror the instance type ids used by
+// INSTANCE_TYPE_TRANSLATION in @/hooks/useInstance; unknown types fall back to initials.
+const INSTANCE_TYPE_BADGES: Record<string, string> = {
+  universal: "UN",
+  "universal/web_shell": "SH",
+  "universal/mcdr": "DR",
+  "minecraft/java": "MC",
+  "minecraft/java/bukkit": "BK",
+  "minecraft/java/spigot": "SP",
+  "minecraft/java/paper": "PA",
+  "minecraft/java/folia": "FL",
+  "minecraft/java/leaves": "LV",
+  "minecraft/java/pufferfish": "PF",
+  "minecraft/java/forge": "FG",
+  "minecraft/java/neoforge": "NF",
+  "minecraft/java/fabric": "FB",
+  "minecraft/java/bungeecord": "BC",
+  "minecraft/java/velocity": "VL",
+  "minecraft/java/geyser": "GY",
+  "minecraft/java/sponge": "SG",
+  "minecraft/java/mohist": "MO",
+  "minecraft/java/purpur": "PP",
+  "minecraft/bedrock": "BE",
+  "minecraft/bedrock/bds": "BD",
+  "minecraft/bedrock/nukkit": "NK",
+  hytale: "HY",
+  "steam/universal": "ST",
+  "steam/terraria": "TR"
+};
+
+const typeBadge = computed(() => {
+  const firstTag = instanceInfo.value?.config.tag?.[0];
+  if (firstTag) {
+    const letters = String(firstTag)
+      .replace(/[^a-z0-9]/gi, "")
+      .slice(0, 2)
+      .toUpperCase();
+    if (letters) return letters;
+  }
+  const type = String(instanceInfo.value?.config.type ?? "");
+  return (
+    INSTANCE_TYPE_BADGES[type] ||
+    type
+      .replace(/[^a-z]/gi, "")
+      .slice(0, 2)
+      .toUpperCase() ||
+    "??"
+  );
+});
+
+// Card rail + status pill state. Stopping/unknown states fall back to the stopped look.
+const statusKind = computed(() => {
+  if (isRunning.value) return "is-running";
+  if (isStarting.value) return "is-starting";
+  return "is-stopped";
+});
+
+interface InstanceMetric {
+  key: string;
+  label: string;
+  value: string;
+  /** Optional sparkline series (CPU only, matching the v5 mockup). */
+  series?: number[];
+}
+
+const slotLabel = computed(() =>
+  props.index == null ? "" : "U" + String(props.index + 1).padStart(2, "0")
+);
+
+// Compact "MM-DD HH:mm" for the metric grid, matching the mockup's note style.
+const formatMetricTime = (timestamp?: number) => parseTimestamp(timestamp).slice(5, 16);
+
+const instanceMetrics = computed<InstanceMetric[]>(() => {
+  const detail = instanceInfo.value;
+  if (!detail) return [];
+  const info = detail.info;
+  const config = detail.config;
+  const dash = "—";
+  const hasCpu = info.cpuUsage != null;
+  const hasMemory = info.memoryUsage != null;
+  const hasDisk = info.storageUsage != null;
+  const hasNetwork = info.rxRate != null || info.txRate != null;
+
+  // Three cells keep the card compact, like the v5 mockup. Disk/bandwidth are
+  // still available from the instance detail page.
+  void hasDisk;
+  void hasNetwork;
+  return [
+    {
+      key: "cpu",
+      label: t("TXT_CODE_b862a158"),
+      value: hasCpu ? `${parseInt(String(info.cpuUsage))}%` : dash,
+      series: (info.cpuMemChart ?? []).map((sample) => Number(sample.cpu))
+    },
+    {
+      key: "memory",
+      label: t("TXT_CODE_593ee330"),
+      value: hasMemory ? compactPair(info.memoryUsage, info.memoryLimit) : dash
+    },
+    {
+      key: "uptime",
+      label: t("TXT_CODE_instance.uptime"),
+      value:
+        isRunning.value && config.lastDatetime
+          ? formatUptime(config.lastDatetime)
+          : config.lastDatetime
+          ? formatMetricTime(config.lastDatetime)
+          : dash
+    }
+  ];
+});
 
 const refreshList = () => {
   setTimeout(() => {
@@ -276,170 +394,403 @@ const instanceOperations = computed(() =>
     }
   ])
 );
+
+// Icons that stay in the footer as primary actions; everything else moves into the "more" menu.
+const PRIMARY_OPERATION_ICONS: unknown[] = [
+  PlayCircleOutlined,
+  PauseCircleOutlined,
+  RedoOutlined,
+  CodeOutlined
+];
+
+const primaryOperations = computed(() =>
+  instanceOperations.value.filter((item) => PRIMARY_OPERATION_ICONS.includes(item.icon))
+);
+
+const moreOperations = computed(() =>
+  instanceOperations.value.filter(
+    (item) => item.icon && !PRIMARY_OPERATION_ICONS.includes(item.icon)
+  )
+);
+
+// a-menu reports { key, domEvent } instead of the MouseEvent the operation handlers expect.
+const handleMoreMenuClick = (info: {
+  key: string | number;
+  domEvent: MouseEvent | KeyboardEvent;
+}) => {
+  const operation = moreOperations.value.find((item) => String(item.title) === String(info.key));
+  const handler = operation?.click;
+  if (!handler) return;
+  handler(info.domEvent as MouseEvent);
+};
 </script>
 
 <template>
-  <CardPanel style="width: 100%; height: 100%; position: relative">
-    <template #title>
-      {{ instanceInfo?.config.nickname }}
-    </template>
-    <template #operator> </template>
+  <CardPanel
+    class="instance-card"
+    :class="{
+      'is-running': isRunning,
+      'is-starting': isStarting,
+      'is-stopped': isStopped
+    }"
+    style="height: 100%"
+    :padding="false"
+  >
     <template #body>
       <div class="instance-card-body">
-        <a-typography-paragraph>
-          <div class="mb-8 flex" style="flex-wrap: wrap; gap: 8px">
-            <a-tag
-              class="m-0"
-              :color="isRunning ? 'green' : isStarting ? 'pink' : ''"
-              :style="{
-                opacity: isRunning || isStarting ? '1' : '0.5'
-              }"
-            >
-              <span v-if="isRunning">
-                <CheckCircleOutlined />
-                {{ statusText }}
-              </span>
-              <span v-else-if="isStopped">
-                <ExclamationCircleOutlined />
-                {{ statusText }}
-              </span>
-              <span v-else>
-                <ExclamationCircleOutlined />
-                {{ statusText }}
-              </span>
-            </a-tag>
+        <div class="instance-card-head">
+          <span v-if="slotLabel" class="instance-slotno">{{ slotLabel }}</span>
+          <span class="instance-type-badge">{{ typeBadge }}</span>
+          <span class="instance-name" :title="instanceInfo?.config.nickname">
+            {{ instanceInfo?.config.nickname }}
+          </span>
+          <span class="instance-status" :class="statusKind">
+            {{ statusText }}
+          </span>
+        </div>
 
-            <div v-if="instanceInfo?.config.tag && instanceInfo?.config.tag.length > 0">|</div>
-            <a-tag v-for="item in instanceInfo?.config.tag" :key="item" class="m-0">
-              {{ item }}
-            </a-tag>
+        <div
+          v-if="instanceInfo?.config.tag && instanceInfo.config.tag.length > 0"
+          class="instance-tags"
+        >
+          <span v-for="item in instanceInfo.config.tag" :key="item" class="instance-tag">
+            {{ item }}
+          </span>
+        </div>
+
+        <div v-if="instanceInfo?.info.mcPingOnline" class="instance-tags">
+          <span class="instance-tag">
+            <UserOutlined style="margin-right: 4px" />{{ instanceInfo?.info.currentPlayers ?? 0 }} /
+            {{ instanceInfo?.info.maxPlayers ?? 0 }}
+          </span>
+        </div>
+
+        <div v-if="instanceMetrics.length > 0" class="instance-metrics">
+          <div v-for="item in instanceMetrics" :key="item.key" class="instance-metric">
+            <div class="instance-metric-label">{{ item.label }}</div>
+            <div class="instance-metric-value" :title="item.value">{{ item.value }}</div>
+            <Sparkline
+              v-if="item.key === 'cpu' && (item.series?.length ?? 0) > 1"
+              class="instance-metric-spark"
+              :points="item.series"
+              :height="14"
+              :opacity="0.85"
+            />
           </div>
-          <div class="instance-info-line">
-            <span class="title">{{ t("TXT_CODE_2f291d8b") }}:</span>
-            <span class="value"> {{ instanceTypeText }}</span>
-          </div>
-          <div class="instance-info-line">
-            <span class="title">{{ t("TXT_CODE_34611898") }}:</span>
-            <span class="value"> {{ parseTimestamp(instanceInfo?.config.lastDatetime) }}</span>
-          </div>
-          <div v-if="instanceInfo?.config.endTime" class="instance-info-line">
-            <span class="title">{{ t("TXT_CODE_fa920c0") }}:</span>
-            <span> {{ parseTimestamp(instanceInfo?.config.endTime) }}</span>
-          </div>
-          <div
-            v-if="instanceInfo?.info.memoryUsage && instanceInfo?.config?.processType !== 'docker'"
-            class="instance-info-line"
+        </div>
+
+        <div class="instance-actions">
+          <a-button
+            v-for="item in primaryOperations"
+            :key="item.title"
+            class="instance-op"
+            :loading="item.loading"
+            :disabled="item.disabled"
+            @click="item.click"
           >
-            <span class="title">{{ t("TXT_CODE_593ee330") }}:</span>
-            <span class="value">
-              {{
-                formatMemoryUsage(instanceInfo?.info.memoryUsage, instanceInfo?.info.memoryLimit)
-              }}
-            </span>
-          </div>
-          <template v-if="instanceInfo?.config?.processType === 'docker'">
-            <div v-if="instanceInfo?.info.cpuUsage != null" class="instance-info-line">
-              <span class="title">{{ t("TXT_CODE_b862a158") }}:</span>
-              <span class="value">{{ parseInt(String(instanceInfo?.info.cpuUsage)) }}%</span>
-            </div>
-            <div v-if="instanceInfo?.info.memoryUsage != null" class="instance-info-line">
-              <span class="title">{{ t("TXT_CODE_593ee330") }}:</span>
-              <span class="value">
-                {{
-                  formatMemoryUsage(instanceInfo?.info.memoryUsage, instanceInfo?.info.memoryLimit)
-                }}
-              </span>
-            </div>
-            <div v-if="instanceInfo?.info.storageUsage != null" class="instance-info-line">
-              <span class="title">{{ t("TXT_CODE_DISK_USAGE") }}:</span>
-              <span class="value">
-                {{
-                  formatStorageUsage(
-                    instanceInfo?.info.storageUsage,
-                    instanceInfo?.info.storageLimit
-                  )
-                }}
-              </span>
-            </div>
-            <div
-              v-if="instanceInfo?.info.rxRate != null || instanceInfo?.info.txRate != null"
-              class="instance-info-line"
-            >
-              <span class="title"> {{ t("TXT_CODE_network_bandwidth") }}: </span>
-              <span class="value">
-                ↓{{ formatNetworkSpeed(instanceInfo?.info.rxRate) }} ↑{{
-                  formatNetworkSpeed(instanceInfo?.info.txRate)
-                }}
-              </span>
-            </div>
-          </template>
-          <div v-if="instanceInfo?.info.mcPingOnline" class="instance-info-line">
-            <span class="title">{{ t("TXT_CODE_e4dce83f") }}:</span>
-            <span class="value" style="vertical-align: middle">
-              <UserOutlined />
-              {{ instanceInfo?.info.currentPlayers }} / {{ instanceInfo?.info.maxPlayers }}
-            </span>
-          </div>
-        </a-typography-paragraph>
+            <component :is="item.icon" class="instance-op-icon" />
+            {{ item.title }}
+          </a-button>
 
-        <a-space warp :size="6" class="mb-4">
-          <div v-for="item in instanceOperations" :key="item.title">
-            <a-divider v-if="item.area" type="vertical" />
-            <a-tooltip v-else :title="item.title">
-              <a-button
-                size="small"
-                :loading="item.loading"
-                :disabled="item.disabled"
-                :danger="item.danger"
-                @click="item.click"
-              >
-                <component :is="item.icon" style="font-size: 13px"></component>
-              </a-button>
-            </a-tooltip>
-          </div>
-        </a-space>
+          <a-dropdown :trigger="['click']" placement="bottomRight">
+            <a-button class="instance-op instance-op-more" @click.stop>
+              <MoreOutlined class="instance-op-icon" />
+            </a-button>
+            <template #overlay>
+              <a-menu @click="handleMoreMenuClick">
+                <a-menu-item
+                  v-for="item in moreOperations"
+                  :key="item.title"
+                  :disabled="item.disabled || item.loading"
+                  :style="
+                    item.danger
+                      ? {
+                        color:
+                          item.disabled || item.loading
+                            ? 'var(--text-muted)'
+                            : 'var(--color-danger)'
+                      }
+                      : undefined
+                  "
+                >
+                  <LoadingOutlined v-if="item.loading" spin class="instance-op-icon" />
+                  <component :is="item.icon" v-else class="instance-op-icon" />
+                  {{ item.title }}
+                </a-menu-item>
+              </a-menu>
+            </template>
+          </a-dropdown>
+        </div>
       </div>
     </template>
   </CardPanel>
 </template>
 
-<style clang="scss" scoped>
+<style lang="scss" scoped>
 .instance-card {
-  cursor: pointer;
+  position: relative;
+  height: 100%;
   min-height: 170px;
-  transition: border 0.3s ease;
+  border-radius: var(--radius-surface);
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+
+  // Left status rail, anchored to the card edge (CardPanel padding is disabled).
+  &::before {
+    content: "";
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 0;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: var(--border-strong);
+    pointer-events: none;
+    transition: background-color 0.2s ease;
+  }
+
+  &.is-running::before {
+    background: var(--ok-color, var(--color-success));
+  }
+
+  &.is-starting::before {
+    background: var(--color-warning);
+  }
+
+  &.is-stopped::before {
+    background: var(--text-muted);
+  }
+
+  &:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 6px 18px rgba(15, 23, 41, 0.06);
+  }
 }
-.instance-card:hover {
-  border: 1px solid var(--color-gray-8);
-  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.16);
+
+// Keep the hover elevation soft on the dark surface.
+.app-dark-theme .instance-card:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
-.instance-tag-container {
-  margin-left: -4px;
-  margin-right: -4px;
-}
-.group-name-tag {
-  margin: 4px;
+
+// CardPanel already grows this wrapper; make it a flex column so the footer sticks to the bottom.
+.instance-card :deep(.card-panel-content) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .instance-card-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  justify-content: space-between;
-  height: 100%;
+  gap: 10px;
+  min-height: 0;
+  padding: 15px 16px 13px;
 }
 
-.instance-info-line {
+.instance-slotno {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+
+.instance-card-head {
   display: flex;
   align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.instance-type-badge {
+  display: grid;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.2px;
+}
+
+.instance-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-color);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instance-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-chip);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.is-running {
+    color: var(--color-success);
+    background: var(--surface-hover);
+    background: color-mix(in srgb, var(--color-success) 12%, transparent);
+
+    &::before {
+      animation: instance-status-pulse 2.4s ease-in-out infinite;
+    }
+  }
+
+  &.is-starting {
+    color: var(--color-warning);
+    background: var(--surface-hover);
+    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  }
+
+  &.is-stopped {
+    color: var(--text-muted);
+    background: var(--surface-hover);
+  }
+}
+
+@keyframes instance-status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.instance-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.instance-tag {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 7px;
+  border-radius: var(--radius-chip);
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instance-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+}
+
+.instance-metric {
+  min-width: 0;
+  padding: 7px 9px 8px;
+}
+
+.instance-metric-label {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 550;
+  letter-spacing: 0.2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instance-metric-value {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-color);
+  font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instance-metric-spark {
+  margin-top: 5px;
+}
+
+.instance-op {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
   gap: 4px;
-  font-size: 13px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
 
-  .title {
-    margin-right: 10px;
-  }
+.instance-op:hover {
+  background: var(--surface-hover);
+  color: var(--text-color);
+}
 
-  .value {
-    opacity: 0.8;
-  }
+.instance-op:disabled {
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+// Icon-only trigger for the "more" menu, pushed to the right edge of the footer.
+.instance-op-more {
+  width: 28px;
+  margin-left: auto;
+  padding: 0;
+  justify-content: center;
+}
+
+.instance-op-icon {
+  font-size: 12px;
+}
+
+.instance-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-color);
 }
 </style>

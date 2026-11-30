@@ -248,7 +248,6 @@ onMounted(() => {
                   <a-input
                     v-model:value="record[String(column.dataIndex)]"
                     class="w-full"
-                    size="large"
                     :placeholder="(column as any).placeholder"
                     :disabled="record['autoAssignHostPort']"
                   />
@@ -280,7 +279,6 @@ onMounted(() => {
                     class="w-full"
                     min="1"
                     max="65535"
-                    size="large"
                     :placeholder="(column as any).placeholder"
                     :disabled="record['autoAssignContainerPort']"
                   />

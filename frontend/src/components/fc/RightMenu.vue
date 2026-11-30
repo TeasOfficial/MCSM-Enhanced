@@ -50,8 +50,9 @@ defineExpose({
 <style lang="scss" scoped>
 .right-menu {
   z-index: 9999;
-  box-shadow: 0px 0px 12px var(--color-gray-4);
-  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+  border-radius: var(--radius-surface);
   overflow: hidden;
   visibility: hidden;
 }

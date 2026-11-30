@@ -2,7 +2,6 @@
 import { useLayoutCardTools } from "@/hooks/useCardTools";
 import { useOverviewInfo } from "@/hooks/useOverviewInfo";
 import { t } from "@/lang/i18n";
-import { getProgressStrokeColor } from "@/tools/progressColor";
 import type { LayoutCard } from "@/types";
 import {
   AppstoreOutlined,
@@ -19,12 +18,10 @@ const props = defineProps<{
 
 const { state } = useOverviewInfo();
 const { getMetaValue } = useLayoutCardTools(props.card);
-
 const type = getMetaValue<string>("type");
 
 interface BaseStatusItem {
   type: string;
-  title: string;
   icon: Component;
 }
 
@@ -54,6 +51,22 @@ interface SystemStatusItem extends BaseStatusItem {
   memTotalGB: number;
 }
 
+interface StatusBarView {
+  label: string;
+  value: string;
+  percent: number;
+  color: string;
+}
+
+interface StatusCardView {
+  value: string;
+  unit: string;
+  chip: string;
+  tone: "good" | "warn" | "neutral";
+  icon: Component;
+  bars: StatusBarView[];
+}
+
 type StatusItem = NodeStatusItem | InstanceStatusItem | UsersStatusItem | SystemStatusItem;
 
 const computedStatusList = computed<StatusItem[]>(() => {
@@ -67,28 +80,24 @@ const computedStatusList = computed<StatusItem[]>(() => {
   return [
     {
       type: "node",
-      title: t("TXT_CODE_4b7eba50"),
       icon: NodeExpandOutlined,
-      available: s?.remoteCount?.available ?? 0,
-      total: s?.remoteCount?.total ?? 0
+      available: s.remoteCount?.available ?? 0,
+      total: s.remoteCount?.total ?? 0
     },
     {
       type: "instance",
-      title: t("TXT_CODE_8201d2c6"),
       icon: AppstoreOutlined,
       running: s.runningInstance,
       total: s.totalInstance
     },
     {
       type: "users",
-      title: t("TXT_CODE_871fb0d6"),
       icon: FlagOutlined,
       loginFailed: s.record.loginFailed,
       logined: s.record.logined
     },
     {
       type: "system",
-      title: t("TXT_CODE_f4244bbf"),
       icon: HddOutlined,
       cpuPercent: s.cpu,
       memUsedPercent,
@@ -98,190 +107,317 @@ const computedStatusList = computed<StatusItem[]>(() => {
   ];
 });
 
-const realStatus = computed(() => computedStatusList.value.find((v) => v.type === type));
+const realStatus = computed(() => computedStatusList.value.find((item) => item.type === type));
 
-const systemBars = computed(() => {
-  const s = realStatus.value;
-  if (!s || s.type !== "system") return [];
-  return [
-    { label: "CPU", percent: s.cpuPercent },
-    {
-      label: t("TXT_CODE_593ee330"),
-      percent: s.memUsedPercent,
-      detail: `${s.memUsedGB} GB / ${s.memTotalGB} GB`
-    }
-  ];
-});
-
-const breakInNeed = (a: number, b: number = 0) => {
-  const bigger = a > b ? a : b;
-  if (bigger >= 10000)
-    return {
-      display: "block"
-    };
-  else return "";
+const percent = (value: number, total: number) => {
+  if (!total) return 0;
+  return Math.min(100, Math.max(0, Math.round((value / total) * 100)));
 };
+
+const statusView = computed<StatusCardView | undefined>(() => {
+  const status = realStatus.value;
+  if (!status) return undefined;
+
+  if (status.type === "node") {
+    const onlinePercent = percent(status.available, status.total);
+    return {
+      value: String(status.available),
+      unit: `/ ${status.total}`,
+      chip: `${onlinePercent}%`,
+      tone: onlinePercent === 100 ? "good" : onlinePercent === 0 ? "warn" : "neutral",
+      icon: status.icon,
+      bars: [
+        {
+          label: t("TXT_CODE_823bfe63"),
+          value: String(status.available),
+          percent: onlinePercent,
+          color: "var(--ok-color)"
+        },
+        {
+          label: t("TXT_CODE_66ce073e"),
+          value: String(Math.max(0, status.total - status.available)),
+          percent: 100 - onlinePercent,
+          color: "var(--text-muted)"
+        }
+      ]
+    };
+  }
+
+  if (status.type === "instance") {
+    const runningPercent = percent(status.running, status.total);
+    return {
+      value: String(status.running),
+      unit: `/ ${status.total}`,
+      chip: `${runningPercent}%`,
+      tone: runningPercent > 0 ? "good" : "neutral",
+      icon: status.icon,
+      bars: [
+        {
+          label: t("TXT_CODE_instance.running"),
+          value: String(status.running),
+          percent: runningPercent,
+          color: "var(--ok-color)"
+        },
+        {
+          label: t("TXT_CODE_instance.stopped"),
+          value: String(Math.max(0, status.total - status.running)),
+          percent: 100 - runningPercent,
+          color: "var(--text-muted)"
+        }
+      ]
+    };
+  }
+
+  if (status.type === "users") {
+    const attempts = status.loginFailed + status.logined;
+    const successPercent = percent(status.logined, attempts);
+    return {
+      value: String(status.logined),
+      unit: "",
+      chip: `${status.loginFailed} ${t("TXT_CODE_56c686f8")}`,
+      tone: status.loginFailed > 0 ? "warn" : "good",
+      icon: status.icon,
+      bars: [
+        {
+          label: t("TXT_CODE_43fcaf94"),
+          value: String(status.logined),
+          percent: successPercent,
+          color: "var(--ok-color)"
+        },
+        {
+          label: t("TXT_CODE_56c686f8"),
+          value: String(status.loginFailed),
+          percent: 100 - successPercent,
+          color: "var(--color-danger)"
+        }
+      ]
+    };
+  }
+
+  const hottest = Math.max(status.cpuPercent, status.memUsedPercent);
+  return {
+    value: String(status.cpuPercent),
+    unit: "% CPU",
+    chip: `${status.memUsedPercent}% RAM`,
+    tone: hottest >= 85 ? "warn" : "good",
+    icon: status.icon,
+    bars: [
+      {
+        label: "CPU",
+        value: `${status.cpuPercent}%`,
+        percent: status.cpuPercent,
+        color:
+          status.cpuPercent >= 85
+            ? "var(--color-danger)"
+            : status.cpuPercent >= 60
+              ? "var(--color-warning)"
+              : "var(--accent-color)"
+      },
+      {
+        label: t("TXT_CODE_instance.memory"),
+        value: `${status.memUsedGB} / ${status.memTotalGB} GB`,
+        percent: status.memUsedPercent,
+        color:
+          status.memUsedPercent >= 85
+            ? "var(--color-danger)"
+            : status.memUsedPercent >= 60
+              ? "var(--color-warning)"
+              : "var(--accent-color)"
+      }
+    ]
+  };
+});
 </script>
 
 <template>
-  <CardPanel class="StatusBlock" style="height: 100%">
-    <template #title>{{ card.title }}</template>
+  <CardPanel class="status-stat-card" :padding="false" style="height: 100%">
     <template #body>
-      <div class="status-header">
-        <a-typography-text class="status-header__title color-info">
-          {{ realStatus?.title }}
-        </a-typography-text>
-      </div>
-
-      <!-- Nodes: progress bar + two tags -->
-      <template v-if="realStatus?.type === 'node'">
-        <div class="status-text">
-          <span class="status-text__highlight" :style="breakInNeed(realStatus.total)">
-            {{ realStatus.available }}
+      <div v-if="statusView" class="status-stat-card__body">
+        <div class="status-stat-card__top">
+          <span class="status-stat-card__label">
+            <component :is="statusView.icon" />
+            {{ card.title }}
           </span>
-          / {{ realStatus.total }}
-        </div>
-
-        <component :is="realStatus?.icon" class="status-card-icon" />
-      </template>
-
-      <!-- Instances: progress bar + two tags -->
-      <template v-else-if="realStatus?.type === 'instance'">
-        <div class="status-text mb-10">
-          <span class="status-text__highlight" :style="breakInNeed(realStatus.total)">{{
-            realStatus.running
-          }}</span>
-          / {{ realStatus.total }}
-        </div>
-
-        <a-progress
-          :percent="
-            realStatus.total ? Math.round((realStatus.running / realStatus.total) * 100) : 0
-          "
-          :stroke-color="
-            getProgressStrokeColor(
-              realStatus.total ? Math.round((realStatus.running / realStatus.total) * 100) : 0
-            )
-          "
-          :show-info="false"
-          :stroke-width="12"
-          style="max-width: 60%"
-        />
-
-        <component :is="realStatus?.icon" class="status-card-icon" />
-      </template>
-
-      <!-- User login: two tags -->
-      <template v-else-if="realStatus?.type === 'users'">
-        <div class="status-text">
-          <span
-            class="status-text__highlight"
-            :style="breakInNeed(realStatus.loginFailed, realStatus.logined)"
-          >
-            {{ realStatus.loginFailed }}
+          <span class="status-stat-card__chip" :class="`is-${statusView.tone}`">
+            {{ statusView.chip }}
           </span>
-          / {{ realStatus.logined }}
         </div>
 
-        <component :is="realStatus?.icon" class="status-card-icon" />
-      </template>
+        <div class="status-stat-card__value">
+          {{ statusView.value }}
+          <small v-if="statusView.unit">{{ statusView.unit }}</small>
+        </div>
 
-      <!-- System CPU / RAM -->
-      <template v-else-if="realStatus?.type === 'system'">
-        <div class="status-bars">
-          <div v-for="bar in systemBars" :key="bar.label" class="status-bar-item">
-            <div class="status-bar-label">
-              <span>{{ bar.label }}</span>
-              <div class="status-bar-value">
-                <span class="status-bar-value__percent">{{ bar.percent }}%</span>
-                <span v-if="bar.detail" class="status-bar-value__detail">{{ bar.detail }}</span>
-              </div>
+        <div class="status-stat-card__bars">
+          <div v-for="bar in statusView.bars" :key="bar.label" class="status-stat-card__bar">
+            <div class="status-stat-card__track" aria-hidden="true">
+              <i :style="{ width: `${bar.percent}%`, background: bar.color }" />
             </div>
-            <a-progress
-              :percent="bar.percent"
-              :stroke-color="getProgressStrokeColor(bar.percent)"
-              :stroke-width="12"
-              :show-info="false"
-            />
+            <div class="status-stat-card__legend">
+              <span>
+                <i :style="{ background: bar.color }" />
+                {{ bar.label }}
+              </span>
+              <b>{{ bar.value }}</b>
+            </div>
           </div>
         </div>
-      </template>
+      </div>
+      <a-skeleton v-else active :title="false" :paragraph="{ rows: 2 }" />
     </template>
   </CardPanel>
 </template>
 
 <style lang="scss" scoped>
-.status-text {
-  font-size: 2rem;
-  font-weight: 500;
-  letter-spacing: -0.1em;
-  color: #606060;
-  font-family: auto;
-
-  &__highlight {
-    font-size: 3rem;
-    font-weight: 600;
-    color: var(--color-primary);
-  }
-}
-
-.status-card-icon {
-  position: absolute;
-  right: 12px;
-  font-size: 4rem;
-  bottom: 10px;
-  opacity: 0.1;
-  transition: transform 0.25s ease-out;
-  svg {
-    fill: #fff;
-  }
-}
-
-.status-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-
-  &__icon {
-    font-size: 18px;
-    color: var(--color-primary);
-  }
-
-  &__title {
-    font-size: var(--font-body);
-  }
-}
-
-.status-bars {
-  display: flex;
-  gap: 20px;
-  margin-top: 4px;
-  flex-direction: column;
-
-  .status-bar-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .status-bar-value {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-
-    &__percent {
-      font-weight: 500;
-    }
-
-    &__detail {
-      font-size: 12px;
-      color: #909090;
-    }
-  }
-}
-
-.StatusBlock {
+.status-stat-card {
   position: relative;
+  height: 100%;
+  border-radius: var(--radius-surface);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+
+  &:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  :deep(.card-panel-content) {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  &__body {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    padding: 14px 16px 12px;
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__label {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 550;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    :deep(svg) {
+      flex: 0 0 auto;
+      color: var(--accent-color);
+      font-size: 13px;
+    }
+  }
+
+  &__chip {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: var(--radius-chip);
+    background: var(--surface-hover);
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-weight: 650;
+    line-height: 1.6;
+
+    &.is-good {
+      background: color-mix(in srgb, var(--ok-color) 12%, transparent);
+      color: var(--ok-color);
+    }
+
+    &.is-warn {
+      background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+      color: var(--color-danger);
+    }
+  }
+
+  &__value {
+    margin-top: 5px;
+    color: var(--text-color);
+    font-size: 25px;
+    font-weight: 680;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.8px;
+    line-height: 1.15;
+
+    small {
+      margin-left: 3px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+  }
+
+  &__bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  &__track {
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--surface-hover);
+
+    i {
+      display: block;
+      height: 100%;
+      min-width: 0;
+      border-radius: inherit;
+      transition: width 0.25s ease;
+    }
+  }
+
+  &__legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 10.5px;
+
+    span {
+      display: inline-flex;
+      min-width: 0;
+      align-items: center;
+      gap: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      i {
+        width: 6px;
+        height: 6px;
+        flex: 0 0 auto;
+        border-radius: 2px;
+      }
+    }
+
+    b {
+      overflow: hidden;
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
 }
 </style>

@@ -39,13 +39,13 @@ const uploadProgress = computed(() => {
 
 <style scoped lang="scss">
 :deep(.ant-float-button-body) {
-  background-color: rgba(255, 255, 255, 0.6) !important;
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background-color: var(--surface-raised) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--border-color);
 }
 
 :deep(.ant-float-button-body:hover) {
-  background-color: rgba(255, 255, 255, 0.8) !important;
+  background-color: var(--surface-hover) !important;
 }
 </style>

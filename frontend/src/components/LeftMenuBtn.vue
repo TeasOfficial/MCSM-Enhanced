@@ -20,8 +20,8 @@ defineProps<{
 
 <style lang="scss" scoped>
 .isActive {
-  background-color: rgba(168, 168, 168, 0.143);
-  color: var(--color-blue-5) !important;
+  background-color: var(--accent-soft);
+  color: var(--accent-color) !important;
 }
 .btn {
   display: flex;
@@ -32,8 +32,10 @@ defineProps<{
   padding: 0px 12px;
   min-width: 40px;
   cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.6s;
+  border-radius: 8px;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -42,12 +44,12 @@ defineProps<{
   .text {
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--color-gray-9);
+    color: inherit;
   }
 
   &:hover {
-    // background-color: var(--color-gray-5);
-    background-color: rgba(168, 168, 168, 0.208);
+    background-color: var(--surface-hover);
+    color: var(--text-color);
   }
 }
 </style>

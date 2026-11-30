@@ -338,13 +338,13 @@ onMounted(() => {
         </a-form-item>
 
         <a-form-item class="mb-0">
-          <a-button type="default" size="large" @click="exitMultipleMode">
+          <a-button type="default" @click="exitMultipleMode">
             {{ t("TXT_CODE_5366af54") }}
           </a-button>
         </a-form-item>
 
         <a-form-item class="mb-0">
-          <a-button type="default" size="large" @click="selectAllItems">
+          <a-button type="default" @click="selectAllItems">
             {{
               appList.length !== 0 && appList.length === selectedItems.length
                 ? t("TXT_CODE_df87c46d")
@@ -371,14 +371,14 @@ onMounted(() => {
               </a-menu-item>
             </a-menu>
           </template>
-          <a-button size="large" type="primary">
+          <a-button type="primary">
             {{ t("TXT_CODE_8fd8bfd3") }}
             <DownOutlined />
           </a-button>
         </a-dropdown>
       </template>
       <a-form-item v-else class="mb-0">
-        <a-button type="default" size="large" @click="toMultiMode">
+        <a-button type="default" @click="toMultiMode">
           {{ t("TXT_CODE_5cb656b9") }}
         </a-button>
       </a-form-item>
@@ -386,7 +386,6 @@ onMounted(() => {
       <a-form-item class="mb-0">
         <a-button
           class="button-color-success"
-          size="large"
           @click="editorRef?.openDialog({ i: -1 })"
         >
           {{ t("TXT_CODE_3d45d8d") }}
@@ -422,7 +421,7 @@ onMounted(() => {
         <div>
           <Loading />
         </div>
-        <div style="margin-top: 20px; color: var(--color-gray-12)">
+        <div style="margin-top: 20px; color: var(--text-color)">
           {{ t("TXT_CODE_7fca723a") }}
         </div>
       </div>
@@ -504,7 +503,7 @@ onMounted(() => {
     <!-- Empty state - shown when no packages match current filters -->
     <a-col v-if="appList.length === 0" :span="24">
       <div class="flex-center flex-col my-50 m-auto" style="width: 40svw">
-        <a-typography-paragraph style="color: var(--color-gray-7)">
+        <a-typography-paragraph style="color: var(--text-secondary)">
           {{ t("TXT_CODE_7356e569") }}
         </a-typography-paragraph>
         <template v-if="packages.length === 0">

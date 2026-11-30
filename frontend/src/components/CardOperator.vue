@@ -107,12 +107,12 @@ let btns = arrayFilter([
   align-items: center;
   justify-content: center;
   background-color: var(--float-box-bg-color);
-  backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: none;
   font-size: 12px;
   border: 1px dashed var(--gray-border-color);
   font-size: 12px;
-  border-radius: 6px;
-  transition: all 0.4s;
+  border-radius: 8px;
+  transition: border-color 0.2s ease;
 }
 
 .number-card {
@@ -145,12 +145,11 @@ let btns = arrayFilter([
   i {
     margin: 4px;
     cursor: pointer;
-    transition: all 0.4s;
+    transition: color 0.2s ease;
   }
 
   i:hover {
     opacity: 0.9;
-    transform: scale(1.2);
     color: var(--color-primary);
   }
 }

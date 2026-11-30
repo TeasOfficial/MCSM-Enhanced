@@ -12,6 +12,9 @@ export interface LayoutWithRouter {
   items: LayoutCard[];
 }
 
+export type LoginLayout = "page" | "window";
+export type FeedbackPosition = "bottom-left" | "bottom-right" | "top-center";
+
 export enum NEW_CARD_TYPE {
   COMMON = "COMMON",
   INSTANCE = "INSTANCE",
@@ -39,6 +42,8 @@ export interface InstanceRuntimeInfo {
   latency: number;
   cpuUsage?: number;
   memoryUsagePercent?: number;
+  /** Recent CPU/memory samples (newest last) for card sparklines. */
+  cpuMemChart?: { cpu: number; mem: number }[];
   rxBytes?: number;
   txBytes?: number;
   rxRate?: number;
@@ -74,6 +79,10 @@ export interface NodeStatus {
   port: number;
   remarks: string;
   uuid: string;
+  /** Panel→daemon round-trip time in ms (0 = never sampled). */
+  latency?: number;
+  /** Recent round-trip samples (ms) for the telemetry sparkline. */
+  latencyChart?: number[];
 }
 
 export interface Settings {

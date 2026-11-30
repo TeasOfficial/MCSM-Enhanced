@@ -58,14 +58,16 @@ onMounted(() => {
 .log-item {
   margin-bottom: 12px;
   padding: 8px 12px;
-  border-radius: 6px;
-  background: var(--color-gray-2);
-  border: 1px solid var(--color-gray-4);
-  transition: all 0.2s ease;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 
   &:hover {
-    background: var(--color-gray-3);
-    border: 1px solid var(--color-gray-5);
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
   }
 
   &:last-child {
@@ -76,14 +78,14 @@ onMounted(() => {
 .log-content {
   font-size: 14px;
   line-height: 1.5;
-  color: var(--color-gray-10);
+  color: var(--text-color);
   margin-bottom: 4px;
   word-break: break-word;
 }
 
 .log-time {
   font-size: 12px;
-  color: var(--color-gray-7);
+  color: var(--text-muted);
   font-family: "Consolas", "Monaco", monospace;
   opacity: 0.8;
 }
@@ -100,14 +102,14 @@ onMounted(() => {
 
 .empty-text {
   font-size: 16px;
-  color: var(--color-gray-8);
+  color: var(--text-secondary);
   margin-bottom: 8px;
   font-weight: 500;
 }
 
 .empty-description {
   font-size: 14px;
-  color: var(--color-gray-7);
+  color: var(--text-secondary);
   line-height: 1.4;
 }
 </style>

@@ -44,32 +44,32 @@ const props = defineProps<{
   right: 12px;
   font-size: 40px;
   bottom: 10px;
-  color: var(--color-gray-12);
+  color: var(--text-color);
   opacity: 0.04;
-  transition: transform 0.25s ease-out;
+  transition: none;
 }
 
 .inner-card-wrapper {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--color-gray-3);
-  background-color: var(--color-gray-2);
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-muted);
   padding: 12px;
   cursor: pointer;
   transition:
     background 0.35s ease,
     border-color 0.35s ease,
-    box-shadow 0.35s ease;
-  border-radius: 6px;
+    color 0.35s ease;
+  border-radius: 8px;
 }
 
 .inner-card-wrapper:hover {
-  border-color: var(--color-gray-8);
+  border-color: var(--border-strong);
   background: var(--inner-card-hover-bg);
-  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.12);
+  box-shadow: none;
 }
 
 .inner-card-wrapper:hover .bg-icon {
-  animation: icon-sway 0.34s ease-in-out;
+  animation: none;
 }
 </style>

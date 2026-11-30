@@ -16,6 +16,7 @@ import { getI18nInstance } from "@/lang/i18n";
 import App from "./App.vue";
 
 import { userInfoApi } from "./services/apis";
+import { installFeedbackService } from "./services/feedbackService";
 import { useAppStateStore } from "./stores/useAppStateStore";
 
 window.addEventListener("unhandledrejection", function (event) {
@@ -25,6 +26,7 @@ window.addEventListener("unhandledrejection", function (event) {
 const { updateUserInfo } = useAppStateStore();
 
 export async function mountApp() {
+  installFeedbackService();
   try {
     const { execute: reqUserInfo } = userInfoApi();
     const info = await reqUserInfo();

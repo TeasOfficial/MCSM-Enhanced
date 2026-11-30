@@ -82,7 +82,7 @@ defineExpose({
         <div>
           <Loading />
         </div>
-        <div style="margin-top: 20px; color: var(--color-gray-12)">
+        <div style="margin-top: 20px; color: var(--text-color)">
           {{ t("TXT_CODE_7fca723a") }}
         </div>
       </div>
@@ -125,7 +125,7 @@ defineExpose({
     <!-- Empty state - shown when no packages match current filters -->
     <a-col v-if="!isCategoryView && appList.length === 0" :span="24">
       <div style="display: flex; justify-content: center; align-items: center; height: 40vh">
-        <a-typography-paragraph :style="{ color: 'var(--color-gray-7)' }">
+        <a-typography-paragraph :style="{ color: 'var(--text-secondary)' }">
           {{ t("TXT_CODE_7356e569") }}
         </a-typography-paragraph>
       </div>

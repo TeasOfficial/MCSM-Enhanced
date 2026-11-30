@@ -72,7 +72,6 @@ defineExpose({
           <a-input
             v-model:value="formData.code"
             :placeholder="t('TXT_CODE_b3cc1379')"
-            size="large"
             @keyup.enter="submit"
           />
         </a-form-item>

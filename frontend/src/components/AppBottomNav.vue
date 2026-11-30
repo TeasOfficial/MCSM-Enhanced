@@ -1,24 +1,17 @@
 <script setup lang="ts">
 import { useHeaderMenus } from "@/hooks/useHeaderMenus";
 import {
-  CloseOutlined,
   MenuOutlined
 } from "@ant-design/icons-vue";
-import { ref } from "vue";
 import { useRoute } from "vue-router";
 
 const route = useRoute();
 const { menus, handleToPage } = useHeaderMenus();
-const isExpanded = ref(false);
 
 const isActive = (path: string): boolean => {
   if (route.path === path) return true;
   if (path === "/") return false;
   return route.path.startsWith(path + "/");
-};
-
-const toggleMenu = () => {
-  isExpanded.value = !isExpanded.value;
 };
 
 type HeaderMenuItem = (typeof menus.value)[number];
@@ -28,220 +21,82 @@ const handleMenuItemClick = (item: HeaderMenuItem) => {
   } else {
     handleToPage(item.path);
   }
-  isExpanded.value = false;
 };
 </script>
 
 <template>
-  <Transition name="fab-backdrop">
-    <div v-if="isExpanded" class="fab-backdrop" @click="isExpanded = false" />
-  </Transition>
-
-  <div class="fab-container">
-    <Transition name="fab-panel">
-      <div v-if="isExpanded" class="fab-menu-panel">
-        <button
-          v-for="item in menus"
-          :key="item.path"
-          class="fab-menu-item"
-          :class="{ 'fab-menu-item--active': isActive(item.path) }"
-          @click="handleMenuItemClick(item)"
-        >
-          <span class="fab-menu-icon-wrap">
-            <component :is="item.icon ?? MenuOutlined" class="fab-menu-icon" />
-          </span>
-        </button>
-      </div>
-    </Transition>
-
+  <nav class="mobile-bottom-nav" aria-label="Main navigation">
     <button
-      aria-label="Toggle navigation menu"
-      class="fab-ball"
-      :class="{ 'fab-ball--expanded': isExpanded }"
-      @click="toggleMenu"
+      v-for="item in menus"
+      :key="item.path"
+      class="mobile-nav-item"
+      :class="{ 'mobile-nav-item--active': isActive(item.path) }"
+      @click="handleMenuItemClick(item)"
     >
-      <Transition name="fab-icon" mode="out-in">
-        <CloseOutlined v-if="isExpanded" class="fab-ball-icon" />
-        <MenuOutlined v-else class="fab-ball-icon" />
-      </Transition>
+      <component :is="item.icon ?? MenuOutlined" class="mobile-nav-icon" />
+      <span class="mobile-nav-label">{{ item.name }}</span>
     </button>
-  </div>
+  </nav>
 </template>
 
 <style lang="scss" scoped>
-.fab-backdrop {
+.mobile-bottom-nav {
   position: fixed;
-  inset: 0;
-  z-index: 1001;
-  background: rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(2px);
-}
-
-.fab-container {
-  position: fixed;
-  bottom: 30%;
-  right: -30px;
-  z-index: 1002;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-
-  > * {
-    pointer-events: auto;
-  }
-}
-
-// ---- Menu Panel ----
-
-.fab-menu-panel {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: row;
-  justify-content: start;
-  // align-items: center;
-  gap: 6px;
-  padding: 10px;
-  max-width: 196px;
-  border-radius: 18px;
+  align-items: stretch;
+  gap: 2px;
+  min-height: 64px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  overflow-x: auto;
+  border-top: 1px solid var(--border-color);
   background: var(--bottom-nav-background-color);
-  backdrop-filter: blur(12px);
-  box-shadow:
-    0 8px 32px var(--card-shadow-extend-color),
-    0 2px 8px var(--card-shadow-color);
-  transform-origin: bottom right;
 }
 
-.fab-menu-item {
+.mobile-nav-item {
+  flex: 1 0 64px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: none;
+  gap: 4px;
+  min-width: 64px;
+  padding: 5px 8px;
   border: none;
-  padding: 0;
-  cursor: pointer;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.fab-menu-icon-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  transition: all 0.2s ease;
-
-  .fab-menu-icon {
-    font-size: 20px;
-    color: var(--color-gray-7);
-    transition: all 0.2s ease;
-  }
-}
-
-.fab-menu-item--active .fab-menu-icon-wrap {
-  background: var(--bottom-nav-background-color-hover);
-
-  .fab-menu-icon {
-    font-size: 22px;
-    color: var(--color-gray-13);
-  }
-}
-
-.fab-menu-item:not(.fab-menu-item--active):hover .fab-menu-icon-wrap {
-  background: var(--bottom-nav-background-color-hover);
-  opacity: 0.7;
-}
-
-.fab-menu-item:active .fab-menu-icon-wrap {
-  transform: scale(0.88);
-}
-
-// ---- Floating Ball ----
-
-.fab-ball {
-  width: 56px;
-  height: 70px;
   border-radius: 8px;
-  border: none;
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
   outline: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bottom-nav-background-color);
-  backdrop-filter: blur(12px);
-  box-shadow:
-    0 8px 24px var(--card-shadow-extend-color),
-    0 2px 8px var(--card-shadow-color);
-  transition:
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
   -webkit-tap-highlight-color: transparent;
-}
-
-.fab-ball:hover {
-  transform: scale(1.08);
-  box-shadow:
-    0 12px 32px var(--card-shadow-extend-color),
-    0 4px 12px var(--card-shadow-color);
-}
-
-.fab-ball:active {
-  transform: scale(0.92);
-}
-
-.fab-ball--expanded {
-  box-shadow:
-    0 12px 32px var(--card-shadow-extend-color),
-    0 4px 12px var(--card-shadow-color);
-}
-
-.fab-ball-icon {
-  font-size: 20px;
-  color: var(--color-gray-10);
-}
-
-// ---- Transitions ----
-
-.fab-backdrop-enter-active,
-.fab-backdrop-leave-active {
-  transition: opacity 0.25s ease;
-}
-.fab-backdrop-enter-from,
-.fab-backdrop-leave-to {
-  opacity: 0;
-}
-
-.fab-panel-enter-active {
   transition:
-    opacity 0.22s ease,
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.fab-panel-leave-active {
-  transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
-}
-.fab-panel-enter-from,
-.fab-panel-leave-to {
-  opacity: 0;
-  transform: scale(0.8) translateY(12px);
+    color 0.2s ease,
+    background-color 0.2s ease;
+
+  &:hover {
+    background: var(--surface-hover);
+    color: var(--text-color);
+  }
 }
 
-.fab-icon-enter-active,
-.fab-icon-leave-active {
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
+.mobile-nav-item--active {
+  background: var(--accent-soft);
+  color: var(--accent-color);
 }
-.fab-icon-enter-from {
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.6);
+
+.mobile-nav-icon {
+  font-size: 18px;
 }
-.fab-icon-leave-to {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.6);
+
+.mobile-nav-label {
+  max-width: 72px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

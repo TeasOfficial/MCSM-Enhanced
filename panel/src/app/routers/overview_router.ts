@@ -24,8 +24,10 @@ router.get("/", permission({ level: ROLE.ADMIN, token: false }), async (ctx) => 
   const requestTasks = Array.from(RemoteServiceSubsystem.services.entries()).map(
     async ([_, remoteService]) => {
       let remoteInfo: any = {};
+      const startedAt = Date.now();
       try {
         remoteInfo = await new RemoteRequest(remoteService).request("info/overview");
+        VisualDataSubsystem.pushLatency(remoteService.uuid, Date.now() - startedAt);
       } catch (err) {
         // ignore request errors and continue looping
       }
@@ -37,6 +39,8 @@ router.get("/", permission({ level: ROLE.ADMIN, token: false }), async (ctx) => 
       remoteInfo.available = remoteService.available;
       remoteInfo.remarks = remoteService.config.remarks;
       remoteInfo.remoteMappings = remoteService.config.remoteMappings;
+      remoteInfo.latency = VisualDataSubsystem.getLatency(remoteService.uuid);
+      remoteInfo.latencyChart = VisualDataSubsystem.getLatencyChartArray(remoteService.uuid);
       return remoteInfo;
     }
   );

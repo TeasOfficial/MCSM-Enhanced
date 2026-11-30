@@ -6,6 +6,7 @@ import validator from "../middleware/validator";
 import { getOperationLoggerOperator, operationLogger } from "../service/operation_logger";
 import RemoteRequest from "../service/remote_command";
 import RemoteServiceSubsystem from "../service/remote_service";
+import VisualDataSubsystem from "../service/visual_data";
 
 const router = new Router({ prefix: "/service" });
 
@@ -22,7 +23,9 @@ router.get("/remote_services_list", permission({ level: ROLE.ADMIN }), async (ct
       port: remoteService.config.port,
       prefix: remoteService.config.prefix,
       available: remoteService.available,
-      remarks: remoteService.config.remarks
+      remarks: remoteService.config.remarks,
+      latency: VisualDataSubsystem.getLatency(remoteService.uuid),
+      latencyChart: VisualDataSubsystem.getLatencyChartArray(remoteService.uuid)
     });
   }
   ctx.body = result;
@@ -248,6 +251,7 @@ router.delete(
     if (!RemoteServiceSubsystem.services.has(uuid)) throw new Error("Instance does not exist");
     const daemonName = RemoteServiceSubsystem.getInstance(uuid)?.config?.remarks;
     await RemoteServiceSubsystem.deleteRemoteService(uuid);
+    VisualDataSubsystem.removeLatency(uuid);
     operationLogger.log(
       "daemon_remove",
       {

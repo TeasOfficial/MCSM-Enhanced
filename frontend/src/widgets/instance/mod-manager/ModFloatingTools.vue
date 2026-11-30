@@ -62,7 +62,7 @@ const onStopTransfer = async (task: any) => {
     <Popover
       placement="leftBottom"
       trigger="click"
-      overlay-class-name="frosted-popover"
+      overlay-class-name="transfer-popover"
       :arrow="false"
     >
       <template #content>
@@ -153,7 +153,6 @@ const onStopTransfer = async (task: any) => {
                   </span>
                   <Button
                     v-if="task.status === 0"
-                    size="large"
                     type="text"
                     danger
                     class="task-stop-button"
@@ -179,12 +178,12 @@ const onStopTransfer = async (task: any) => {
                   :stroke-width="6"
                   :stroke-color="
                     task.status === 2
-                      ? '#ef4444'
+                      ? 'var(--color-danger)'
                       : task.status === 1
-                        ? '#22c55e'
+                        ? 'var(--color-success)'
                         : task.type === 'upload'
-                          ? '#f97316'
-                          : '#3b82f6'
+                          ? 'var(--color-warning)'
+                          : 'var(--accent-color)'
                   "
                   class="task-progress"
                 />
@@ -194,7 +193,7 @@ const onStopTransfer = async (task: any) => {
         </div>
       </template>
       <FloatButton
-        class="frosted-float-button"
+        class="transfer-float-button"
         :style="{ right: '24px', bottom: '24px', zIndex: 9999 }"
         :tooltip="t('TXT_CODE_TRANSFER_MANAGER')"
         :badge="{ count: activeTasksCount, overflowCount: 999, showZero: false }"
@@ -212,11 +211,11 @@ const onStopTransfer = async (task: any) => {
   width: 4px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.2);
-  border-radius: 10px;
+  background: var(--border-color);
+  border-radius: 999px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(156, 163, 175, 0.4);
+  background: var(--border-strong);
 }
 
 .popover-content {
@@ -244,9 +243,8 @@ const onStopTransfer = async (task: any) => {
 .header-indicator {
   width: 0.25rem;
   height: 1.25rem;
-  background-color: #f97316;
-  border-radius: 0.125rem;
-  box-shadow: 0 0 10px rgba(249, 115, 22, 0.3);
+  background-color: var(--color-warning);
+  border-radius: 999px;
 }
 
 .header-title {
@@ -257,14 +255,14 @@ const onStopTransfer = async (task: any) => {
 
 .header-badge {
   font-size: 0.875rem;
-  opacity: 0.3;
   font-family: monospace;
-  background-color: rgba(107, 114, 128, 0.1);
+  background-color: var(--surface-muted);
+  color: var(--text-secondary);
   padding-left: 0.5rem;
   padding-right: 0.5rem;
   padding-top: 0.125rem;
   padding-bottom: 0.125rem;
-  border-radius: 0.375rem;
+  border-radius: 999px;
 }
 
 .empty-state {
@@ -279,8 +277,8 @@ const onStopTransfer = async (task: any) => {
   justify-content: center;
   width: 4rem;
   height: 4rem;
-  border-radius: 1rem;
-  background-color: rgba(107, 114, 128, 0.05);
+  border-radius: var(--radius-surface);
+  background-color: var(--surface-muted);
   margin-bottom: 1rem;
 }
 
@@ -301,30 +299,25 @@ const onStopTransfer = async (task: any) => {
   align-items: center;
   gap: 1rem;
   padding: 1.25rem;
-  border-radius: 0.75rem;
-  background-color: rgba(59, 130, 246, 0.05);
-  border: 1px solid rgba(59, 130, 246, 0.1);
+  border-radius: var(--radius-surface);
+  background-color: var(--accent-soft);
+  border: 1px solid var(--border-color);
   margin-bottom: 1rem;
 }
 
 .url-task-icon {
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 0.5rem;
-  background-color: rgba(59, 130, 246, 0.2);
+  border-radius: 8px;
+  background-color: var(--surface-muted);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
 }
 
 .url-task-icon-inner {
-  color: #3b82f6;
+  color: var(--accent-color);
   font-size: 1.125rem;
-}
-
-.app-dark-theme .url-task-icon-inner {
-  color: #60a5fa;
 }
 
 .url-task-text {
@@ -342,30 +335,15 @@ const onStopTransfer = async (task: any) => {
 .task-item {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.03);
-  border-radius: 0.75rem;
-  background-color: rgba(0, 0, 0, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-surface);
+  background-color: var(--surface-muted);
   padding: 1rem;
-  transition: all 0.3s;
-}
-
-.app-dark-theme .task-item {
-  border-color: rgba(255, 255, 255, 0.05);
-  background-color: rgba(255, 255, 255, 0.04);
+  transition: background-color 0.3s;
 }
 
 .task-item:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
-}
-
-.app-dark-theme .task-item:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.3),
-    0 4px 6px -2px rgba(0, 0, 0, 0.2);
+  background-color: var(--surface-hover);
 }
 
 .task-header {
@@ -386,30 +364,21 @@ const onStopTransfer = async (task: any) => {
 .task-icon {
   width: 3rem;
   height: 3rem;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
 .task-icon-download {
-  background-color: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
-}
-
-.app-dark-theme .task-icon-download {
-  color: #60a5fa;
+  background-color: var(--accent-soft);
+  color: var(--accent-color);
 }
 
 .task-icon-upload {
-  background-color: rgba(249, 115, 22, 0.1);
-  color: #f97316;
-}
-
-.app-dark-theme .task-icon-upload {
-  color: #fb923c;
+  background-color: var(--surface-hover);
+  color: var(--color-warning);
 }
 
 .task-details {
@@ -439,30 +408,18 @@ const onStopTransfer = async (task: any) => {
 }
 
 .task-status-error {
-  color: #ef4444;
+  color: var(--color-danger);
   font-weight: 700;
-}
-
-.app-dark-theme .task-status-error {
-  color: #f87171;
 }
 
 .task-status-success {
-  color: #22c55e;
+  color: var(--color-success);
   font-weight: 700;
-}
-
-.app-dark-theme .task-status-success {
-  color: #4ade80;
 }
 
 .task-status-progress {
   font-weight: 700;
-  color: #4b5563;
-}
-
-.app-dark-theme .task-status-progress {
-  color: #d1d5db;
+  color: var(--text-secondary);
 }
 
 .task-status-total {
@@ -486,19 +443,19 @@ const onStopTransfer = async (task: any) => {
 }
 
 .task-percent-error {
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .task-percent-success {
-  color: #22c55e;
+  color: var(--color-success);
 }
 
 .task-percent-upload {
-  color: #f97316;
+  color: var(--color-warning);
 }
 
 .task-percent-download {
-  color: #3b82f6;
+  color: var(--accent-color);
 }
 
 .task-stop-button {
@@ -507,7 +464,7 @@ const onStopTransfer = async (task: any) => {
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   opacity: 0;
   transition: all 0.3s;
   transform: translateX(0.5rem);
@@ -519,7 +476,7 @@ const onStopTransfer = async (task: any) => {
 }
 
 .task-stop-button:hover {
-  background-color: rgba(239, 68, 68, 0.1);
+  background-color: var(--surface-hover);
 }
 
 .task-progress-wrapper {
@@ -531,13 +488,13 @@ const onStopTransfer = async (task: any) => {
 }
 
 @media (max-width: 585px) {
-  .frosted-float-button {
+  .transfer-float-button {
     right: 24px !important;
     transform: translateX(34px);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
     opacity: 0.6;
   }
-  .frosted-float-button::after {
+  .transfer-float-button::after {
     content: "";
     position: absolute;
     top: -10px;
@@ -547,8 +504,8 @@ const onStopTransfer = async (task: any) => {
     background: transparent;
     cursor: pointer;
   }
-  .frosted-float-button:hover,
-  .frosted-float-button:active {
+  .transfer-float-button:hover,
+  .transfer-float-button:active {
     transform: translateX(0);
     opacity: 1;
   }
@@ -556,53 +513,32 @@ const onStopTransfer = async (task: any) => {
 </style>
 
 <style>
-.frosted-popover .ant-popover-inner {
-  background-color: rgba(255, 255, 255, 0.75) !important;
-  backdrop-filter: blur(30px) saturate(200%) !important;
-  -webkit-backdrop-filter: blur(30px) saturate(200%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.5) !important;
-  box-shadow: 0 20px 50px 0 rgba(0, 0, 0, 0.1) !important;
-  border-radius: 16px !important;
+/* Transfer popover: solid themed surfaces, no glassmorphism or shadows. */
+.transfer-popover .ant-popover-inner {
+  background: var(--surface-color) !important;
+  border: 1px solid var(--border-color) !important;
+  box-shadow: none !important;
+  border-radius: var(--radius-surface) !important;
   padding: 12px !important;
-  color: #111827 !important;
+  color: var(--text-color) !important;
 }
 
-.app-dark-theme .frosted-popover .ant-popover-inner {
-  background-color: rgba(10, 10, 10, 0.8) !important;
-  border: 1px solid rgba(255, 255, 255, 0.05) !important;
-  box-shadow: 0 20px 50px 0 rgba(0, 0, 0, 0.6) !important;
-  color: #f9fafb !important;
-}
-
-.frosted-popover .ant-popover-arrow {
+.transfer-popover .ant-popover-arrow {
   display: none !important;
 }
 
-.frosted-float-button .ant-float-button-body {
-  background-color: rgba(255, 255, 255, 0.75) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.4) !important;
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.08) !important;
-  border-radius: 12px !important;
-  color: #111827 !important;
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+/* Floating trigger button is a control, so 8px radius per design spec. */
+.transfer-float-button .ant-float-button-body {
+  background: var(--surface-color) !important;
+  border: 1px solid var(--border-color) !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+  color: var(--text-color) !important;
+  transition: background-color 0.25s ease !important;
 }
 
-.app-dark-theme .frosted-float-button .ant-float-button-body {
-  background-color: rgba(10, 10, 10, 0.8) !important;
-  border: 1px solid rgba(255, 255, 255, 0.05) !important;
-  color: #f9fafb !important;
-}
-
-.frosted-float-button .ant-float-button-body:hover {
-  background-color: rgba(255, 255, 255, 0.8) !important;
+.transfer-float-button .ant-float-button-body:hover {
+  background: var(--surface-hover) !important;
   transform: translateY(-2px);
-  box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.2) !important;
-}
-
-.app-dark-theme .frosted-float-button .ant-float-button-body:hover {
-  background-color: rgba(31, 41, 55, 0.8) !important;
-  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5) !important;
 }
 </style>

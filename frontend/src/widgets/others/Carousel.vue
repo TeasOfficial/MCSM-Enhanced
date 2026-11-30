@@ -264,7 +264,7 @@ img {
 
 :deep(.slick-slider) {
   border-radius: 6px;
-  background: #364d79;
+  background: var(--surface-raised);
   overflow: hidden;
   box-shadow: 0 1px 2px 1px var(--card-shadow-color);
   transition: box-shadow 0.4s ease-in-out;

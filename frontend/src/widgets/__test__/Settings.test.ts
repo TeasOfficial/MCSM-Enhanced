@@ -148,6 +148,14 @@ const openAutoUpdateTab = async () => {
   await flushPromises();
 };
 
+const openUiTab = async () => {
+  const menuItems = wrapper.findAll(".left-menu > div");
+  const target = menuItems.find((item) => item.text().includes("TXT_CODE_1c18acc0"));
+  expect(target, "UI menu entry exists").toBeTruthy();
+  await target!.trigger("click");
+  await flushPromises();
+};
+
 const findButton = (text: string) =>
   wrapper.findAll("button").find((btn) => btn.text().includes(text));
 
@@ -399,5 +407,96 @@ describe("Settings.vue auto update tab", () => {
     expect(mocks.upgradePanelExecute).toHaveBeenCalledTimes(1);
     expect(messageInfoSpy).toHaveBeenCalledWith("TXT_CODE_AUTOUPDATE_ALREADY_LATEST");
     expect(successSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("Settings.vue login layout", () => {
+  const findLoginLayoutFormItem = () =>
+    wrapper
+      .findAll(".ant-form-item")
+      .find((item) => item.text().includes("TXT_CODE_SETTINGS_LOGIN_LAYOUT_TITLE"));
+
+  it("defaults to the full-page login and persists the system setting", async () => {
+    await mountSettings();
+    await openUiTab();
+
+    expect(wrapper.text()).toContain("TXT_CODE_SETTINGS_LOGIN_LAYOUT_DESCRIPTION");
+    const formItem = findLoginLayoutFormItem();
+    expect(formItem, "login layout setting is rendered").toBeTruthy();
+
+    vi.spyOn(message, "success").mockImplementation((() => ({})) as any);
+    await formItem!.find("button").trigger("click");
+    await flushPromises();
+
+    expect(mocks.setSettingsConfig).toHaveBeenCalledTimes(1);
+    expect(mocks.setSettingsConfig.mock.calls[0][0].theme.loginLayout).toBe("page");
+  });
+
+  it("preserves an existing window-mode selection", async () => {
+    mocks.getSettingsConfig.mockResolvedValueOnce({
+      theme: {
+        pageTitle: "",
+        logoImage: "",
+        backgroundImage: "",
+        sidebarPosition: "left",
+        loginLayout: "window"
+      }
+    });
+    await mountSettings();
+    await openUiTab();
+
+    const formItem = findLoginLayoutFormItem();
+    vi.spyOn(message, "success").mockImplementation((() => ({})) as any);
+    await formItem!.find("button").trigger("click");
+    await flushPromises();
+
+    expect(mocks.setSettingsConfig).toHaveBeenCalledTimes(1);
+    expect(mocks.setSettingsConfig.mock.calls[0][0].theme.loginLayout).toBe("window");
+  });
+});
+
+describe("Settings.vue global feedback position", () => {
+  const findFeedbackFormItem = () =>
+    wrapper
+      .findAll(".ant-form-item")
+      .find((item) => item.text().includes("TXT_CODE_SETTINGS_FEEDBACK_TITLE"));
+
+  it("defaults to bottom-right and persists the global position", async () => {
+    await mountSettings();
+    await openUiTab();
+
+    expect(wrapper.text()).toContain("TXT_CODE_SETTINGS_FEEDBACK_DESCRIPTION");
+    const formItem = findFeedbackFormItem();
+    expect(formItem, "feedback position setting is rendered").toBeTruthy();
+
+    vi.spyOn(message, "success").mockImplementation((() => ({})) as any);
+    await formItem!.find("button").trigger("click");
+    await flushPromises();
+
+    expect(mocks.setSettingsConfig).toHaveBeenCalledTimes(1);
+    expect(mocks.setSettingsConfig.mock.calls[0][0].theme.feedbackPosition).toBe("bottom-right");
+  });
+
+  it("preserves an existing top-center selection", async () => {
+    mocks.getSettingsConfig.mockResolvedValueOnce({
+      theme: {
+        pageTitle: "",
+        logoImage: "",
+        backgroundImage: "",
+        sidebarPosition: "left",
+        loginLayout: "page",
+        feedbackPosition: "top-center"
+      }
+    });
+    await mountSettings();
+    await openUiTab();
+
+    const formItem = findFeedbackFormItem();
+    vi.spyOn(message, "success").mockImplementation((() => ({})) as any);
+    await formItem!.find("button").trigger("click");
+    await flushPromises();
+
+    expect(mocks.setSettingsConfig).toHaveBeenCalledTimes(1);
+    expect(mocks.setSettingsConfig.mock.calls[0][0].theme.feedbackPosition).toBe("top-center");
   });
 });

@@ -103,9 +103,9 @@ const handleConfirm = async () => {
 .template-info {
   margin-bottom: 24px;
   padding: 16px;
-  background-color: var(--color-gray-2);
-  border-radius: 8px;
-  border: 1px solid var(--color-gray-5);
+  background-color: var(--surface-muted);
+  border-radius: var(--radius-surface);
+  border: 1px solid var(--border-color);
 
   .template-header {
     display: flex;
@@ -118,12 +118,12 @@ const handleConfirm = async () => {
       object-fit: cover;
       border-radius: 8px;
       flex-shrink: 0;
-      border: 1px solid var(--color-gray-5);
+      border: 1px solid var(--border-color);
       transition: all 0.3s ease;
     }
 
     .template-image:hover {
-      border: 1px solid var(--color-gray-7);
+      border: 1px solid var(--border-strong);
       transform: scale(1.05);
     }
 
@@ -134,12 +134,12 @@ const handleConfirm = async () => {
         margin: 0 0 8px 0;
         font-size: 18px;
         font-weight: 600;
-        color: var(--color-gray-10);
+        color: var(--text-color);
       }
 
       .template-description {
         margin: 0 0 12px 0;
-        color: var(--color-gray-8);
+        color: var(--text-secondary);
         font-size: 14px;
         line-height: 1.5;
       }
@@ -151,10 +151,10 @@ const handleConfirm = async () => {
 
         .meta-item {
           font-size: 12px;
-          color: var(--color-gray-7);
+          color: var(--text-muted);
 
           strong {
-            color: var(--color-gray-9);
+            color: var(--text-secondary);
           }
         }
       }

@@ -88,7 +88,7 @@ watch(props, () => {
   .usage-info {
     opacity: 0.9;
     font-size: 12px;
-    color: var(--color-gray-7);
+    color: var(--text-muted);
   }
 }
 </style>

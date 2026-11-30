@@ -1,6 +1,14 @@
 import { overviewInfo } from "@/services/apis";
 import { onMounted, onUnmounted, ref, type Ref } from "vue";
 
+export const OVERVIEW_REFRESH_EVENT = "mcsm-overview-refresh";
+
+export function requestOverviewRefresh() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(OVERVIEW_REFRESH_EVENT));
+  }
+}
+
 export interface ComputedOverviewResponse extends IPanelOverviewResponse {
   totalInstance: number;
   runningInstance: number;
@@ -61,6 +69,7 @@ function computeResponseData(v: Ref<IPanelOverviewResponse | undefined>) {
 export function useOverviewInfo() {
   const result = overviewInfo();
   let task: NodeJS.Timer | undefined;
+  let refreshListener: (() => void) | undefined;
 
   const newState = ref<ComputedOverviewResponse>();
 
@@ -74,6 +83,10 @@ export function useOverviewInfo() {
   };
 
   onMounted(async () => {
+    refreshListener = () => {
+      refresh(true);
+    };
+    window.addEventListener(OVERVIEW_REFRESH_EVENT, refreshListener);
     refresh();
     task = setInterval(async () => {
       await refresh();
@@ -81,6 +94,10 @@ export function useOverviewInfo() {
   });
 
   onUnmounted(() => {
+    if (refreshListener) {
+      window.removeEventListener(OVERVIEW_REFRESH_EVENT, refreshListener);
+      refreshListener = undefined;
+    }
     if (task) {
       clearInterval(task);
       task = undefined;

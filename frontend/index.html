@@ -14,85 +14,461 @@
     <link rel="icon" href="/favicon.ico" />
     <title>MCSManager Panel</title>
 
+    <script>
+      try {
+        if (localStorage.getItem("MCSM_SIDEBAR_POSITION") === "right") {
+          document.documentElement.classList.add("loading-layout-top");
+        }
+      } catch (error) {
+        // Storage can be unavailable in hardened browser contexts.
+      }
+    </script>
+
     <style>
       #before-app-mounted {
-        --loading-bg-color: #f3efef;
-        --loading-color: #2a2828;
-        --loading-subtitle-color: #3b3939;
+        --loading-bg-color: #f4f6f8;
+        --loading-surface: #ffffff;
+        --loading-surface-muted: #f8fafc;
+        --loading-border: #e2e8f0;
+        --loading-color: #1e293b;
+        --loading-subtitle-color: #64748b;
+        --loading-muted-color: #94a3b8;
+        --loading-accent: #2563eb;
+        --loading-accent-soft: #eff6ff;
+        --loading-skeleton: #e8edf3;
+        --loading-sidebar: #fbfcfd;
+        --loading-brand: #16213a;
       }
 
       @media (prefers-color-scheme: dark) {
         #before-app-mounted {
-          --loading-bg-color: #242323;
-          --loading-color: #f3efef;
-          --loading-subtitle-color: #9d9999;
+          --loading-bg-color: #0f172a;
+          --loading-surface: #182235;
+          --loading-surface-muted: #111c2f;
+          --loading-border: #334155;
+          --loading-color: #e2e8f0;
+          --loading-subtitle-color: #94a3b8;
+          --loading-muted-color: #64748b;
+          --loading-accent: #60a5fa;
+          --loading-accent-soft: #172554;
+          --loading-skeleton: #22304a;
+          --loading-sidebar: #0b1220;
+          --loading-brand: #ffffff;
         }
       }
 
       #before-app-mounted {
+        box-sizing: border-box;
         background: var(--loading-bg-color);
         color: var(--loading-color);
         position: fixed;
-        left: 0;
-        right: 0;
-        top: 0;
-        bottom: 0;
+        inset: 0;
         z-index: 9999;
+        overflow: hidden;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+          "Noto Sans", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        opacity: 1;
+        visibility: visible;
+        transition:
+          opacity 0.32s ease,
+          visibility 0.32s ease;
+      }
+
+      #before-app-mounted.is-leaving {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      #before-app-mounted *,
+      #before-app-mounted *::before,
+      #before-app-mounted *::after {
+        box-sizing: border-box;
+      }
+
+      #before-app-mounted .loading-shell {
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr);
+        width: 100%;
+        height: 100%;
+      }
+
+      #before-app-mounted .loading-sidebar {
+        padding: 18px 14px;
+        background: var(--loading-sidebar);
+        border-right: 1px solid var(--loading-border);
+      }
+
+      #before-app-mounted .loading-brand {
         display: flex;
-        justify-content: center;
         align-items: center;
+        gap: 10px;
+        padding: 4px 8px 24px;
+        color: var(--loading-brand);
+        font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+      }
+
+      #before-app-mounted .loading-brand-mark {
+        width: 22px;
+        height: 22px;
+        border: 2px solid #ffffff;
+        border-radius: 5px;
+        background:
+          linear-gradient(var(--loading-accent), var(--loading-accent)) 4px 4px / 5px 5px
+            no-repeat,
+          linear-gradient(var(--loading-accent), var(--loading-accent)) 13px 4px / 5px 5px
+            no-repeat,
+          linear-gradient(var(--loading-accent), var(--loading-accent)) 4px 13px / 14px 5px
+            no-repeat;
+      }
+
+      #before-app-mounted .loading-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      #before-app-mounted .loading-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 40px;
+        padding: 0 12px;
+        border-radius: var(--radius-control, 6px);
+      }
+
+      #before-app-mounted .loading-nav-item.is-active {
+        background: var(--loading-accent);
+      }
+
+      #before-app-mounted .loading-nav-icon {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        border-radius: 4px;
+        background: var(--loading-skeleton);
+      }
+
+      #before-app-mounted .loading-nav-line {
+        width: 76px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      #before-app-mounted .loading-nav-item.is-active .loading-nav-icon,
+      #before-app-mounted .loading-nav-item.is-active .loading-nav-line {
+        background: rgba(255, 255, 255, 0.72);
+      }
+
+      #before-app-mounted .loading-content {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        background: var(--loading-bg-color);
+      }
+
+      #before-app-mounted .loading-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: 0 0 60px;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--loading-border);
+        background: var(--loading-surface);
+      }
+
+      #before-app-mounted .loading-header-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      #before-app-mounted .loading-top-brand {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        color: var(--loading-color);
+        font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+      }
+
+      #before-app-mounted .loading-top-brand .loading-brand-mark {
+        width: 20px;
+        height: 20px;
+        border-color: var(--loading-accent);
+      }
+
+      #before-app-mounted .loading-top-nav {
+        display: none;
+        align-items: center;
+        gap: 10px;
+      }
+
+      #before-app-mounted .loading-top-nav span {
+        width: 58px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--loading-skeleton);
+      }
+
+      #before-app-mounted .loading-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      #before-app-mounted .loading-breadcrumb-line {
+        width: 72px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--loading-skeleton);
+      }
+
+      #before-app-mounted .loading-breadcrumb-line.is-short {
+        width: 44px;
+      }
+
+      #before-app-mounted .loading-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid var(--loading-border);
+        border-radius: 999px;
+        background: var(--loading-surface-muted);
+        color: var(--loading-subtitle-color);
+        font-size: 12px;
+      }
+
+      #before-app-mounted .loading-status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--loading-accent);
+        animation: status-pulse 1.8s ease-in-out infinite;
+      }
+
+      #before-app-mounted .loading-main {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        padding: 28px;
+        overflow: hidden;
+      }
+
+      #before-app-mounted .loading-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        opacity: 0.72;
+      }
+
+      #before-app-mounted .loading-card {
+        min-height: 132px;
+        padding: 18px;
+        border: 1px solid var(--loading-border);
+        border-radius: 8px;
+        background: var(--loading-surface);
+      }
+
+      #before-app-mounted .loading-card.is-wide {
+        grid-column: span 2;
+        min-height: 190px;
+      }
+
+      #before-app-mounted .loading-card.is-full {
+        grid-column: 1 / -1;
+        min-height: 150px;
+      }
+
+      #before-app-mounted .loading-card-title {
+        width: 42%;
+        height: 9px;
+        margin-bottom: 20px;
+        border-radius: 999px;
+        background: var(--loading-skeleton);
+      }
+
+      #before-app-mounted .loading-card-value {
+        width: 58%;
+        height: 22px;
+        margin-bottom: 14px;
+        border-radius: 5px;
+        background: var(--loading-skeleton);
+      }
+
+      #before-app-mounted .loading-card-line {
+        width: 100%;
+        height: 8px;
+        margin-top: 10px;
+        border-radius: 999px;
+        background: var(--loading-skeleton);
+      }
+
+      #before-app-mounted .loading-card-line.is-short {
+        width: 64%;
       }
 
       #before-app-mounted .loading-box {
-        text-align: center;
+        position: absolute;
+        top: 50%;
+        left: 50%;
         display: flex;
-        justify-content: center;
-        flex-direction: column;
         align-items: center;
+        width: min(460px, calc(100% - 40px));
+        min-height: 348px;
+        padding: 30px;
+        transform: translate(-50%, -50%);
+        border: 1px solid var(--loading-border);
+        border-radius: 10px;
+        background: var(--loading-surface);
+        text-align: left;
+        transition:
+          opacity 0.24s ease,
+          transform 0.24s ease;
+      }
+
+      #before-app-mounted.is-leaving .loading-box {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.98);
+      }
+
+      #before-app-mounted .loading-live {
+        display: flex;
+        width: 100%;
+        flex-direction: column;
+      }
+
+      #before-app-mounted .loading-topline {
+        display: flex;
+        align-items: center;
+        gap: 14px;
       }
 
       #before-app-mounted .loading {
-        margin: 20px;
-        width: 48px;
-        height: 48px;
-        border: 4px solid rgba(36, 35, 35, 0.1);
-        border-top-color: var(--loading-color);
+        width: 34px;
+        height: 34px;
+        flex: 0 0 auto;
+        border: 3px solid var(--loading-border);
+        border-top-color: var(--loading-accent);
         border-radius: 50%;
-        animation: spinner-rotate 1s linear infinite;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        #before-app-mounted .loading {
-          border-color: rgba(255, 255, 255, 0.1);
-          border-top-color: var(--loading-color);
-        }
-      }
-
-      @keyframes spinner-rotate {
-        0% {
-          transform: rotate(0deg) scale(1);
-        }
-        50% {
-          transform: rotate(180deg) scale(1.06);
-        }
-        100% {
-          transform: rotate(360deg) scale(1);
-        }
+        animation: spinner-rotate 0.9s linear infinite;
       }
 
       #before-app-mounted .loading-title {
-        margin-top: 0px;
-        margin-left: 2px;
-        font-size: 14px;
+        margin: 0;
+        color: var(--loading-color);
+        font-size: 16px;
+        font-weight: 650;
+      }
+
+      #before-app-mounted .loading-caption {
+        margin: 10px 0 24px;
         color: var(--loading-subtitle-color);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      #before-app-mounted .loading-steps {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+
+      #before-app-mounted .loading-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 10px;
+        border-radius: 8px;
+        background: var(--loading-surface-muted);
+        color: var(--loading-subtitle-color);
+        font-size: 12px;
+      }
+
+      #before-app-mounted .loading-step-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      #before-app-mounted .loading-step-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--loading-accent);
+      }
+
+      #before-app-mounted .loading-step-state {
+        color: var(--loading-accent);
+        font-weight: 600;
+      }
+
+      #before-app-mounted .loading-progress {
+        height: 4px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--loading-skeleton);
+      }
+
+      #before-app-mounted .loading-progress-bar {
+        width: 34%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--loading-accent);
+        animation: loading-progress 1.6s ease-in-out infinite;
+      }
+
+      #before-app-mounted .loading-footnote {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid var(--loading-border);
+        color: var(--loading-muted-color);
+        font-size: 11px;
+        letter-spacing: 0.3px;
+      }
+
+      @keyframes spinner-rotate {
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes status-pulse {
+        0%,
+        100% {
+          opacity: 0.4;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes loading-progress {
+        0% {
+          transform: translateX(-110%);
+        }
+        50% {
+          transform: translateX(120%);
+        }
+        100% {
+          transform: translateX(310%);
+        }
       }
 
       #before-app-mounted .loading-error {
         display: none;
         flex-direction: column;
-        align-items: center;
-        max-width: 400px;
-        padding: 20px;
+        align-items: flex-start;
+        max-width: 100%;
       }
 
       #before-app-mounted .loading-error.show {
@@ -100,47 +476,120 @@
       }
 
       #before-app-mounted .error-title {
-        font-size: 20px;
-        font-weight: 600;
         margin-bottom: 12px;
         color: var(--loading-color);
+        font-size: 20px;
+        font-weight: 650;
       }
 
       #before-app-mounted .error-message {
+        margin-bottom: 24px;
+        color: var(--loading-subtitle-color);
         font-size: 14px;
         line-height: 1.6;
-        color: var(--loading-subtitle-color);
-        margin-bottom: 24px;
-        text-align: center;
         word-break: break-word;
       }
 
       #before-app-mounted .error-button {
-        padding: 10px 24px;
-        font-size: 14px;
-        font-weight: 500;
-        color: #fff;
-        background-color: #3b82f6;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-        transition: background-color 0.2s;
+        padding: 9px 20px;
+        border: 1px solid var(--loading-accent);
+        border-radius: 8px;
         outline: none;
+        background: var(--loading-accent);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
       }
 
       #before-app-mounted .error-button:hover {
-        background-color: #2563eb;
+        filter: brightness(1.06);
       }
 
-      #before-app-mounted .error-button:active {
-        background-color: #1d4ed8;
+      @media (max-width: 980px) {
+        #before-app-mounted .loading-shell {
+          grid-template-columns: 1fr;
+        }
+
+        #before-app-mounted .loading-sidebar {
+          display: none;
+        }
+
+        #before-app-mounted .loading-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      html.loading-layout-top #before-app-mounted .loading-shell {
+        grid-template-columns: 1fr;
+      }
+
+      html.loading-layout-top #before-app-mounted .loading-sidebar {
+        display: none;
+      }
+
+      html.loading-layout-top #before-app-mounted .loading-top-brand,
+      html.loading-layout-top #before-app-mounted .loading-top-nav {
+        display: flex;
+      }
+
+      html.loading-layout-top #before-app-mounted .loading-breadcrumb {
+        display: none;
+      }
+
+      @media (max-width: 620px) {
+        #before-app-mounted .loading-header {
+          padding: 0 14px;
+        }
+
+        #before-app-mounted .loading-status {
+          display: none;
+        }
+
+        #before-app-mounted .loading-main {
+          padding: 16px;
+        }
+
+        #before-app-mounted .loading-grid {
+          grid-template-columns: 1fr;
+        }
+
+        #before-app-mounted .loading-card:nth-child(n + 3) {
+          display: none;
+        }
+
+        #before-app-mounted .loading-card.is-wide,
+        #before-app-mounted .loading-card.is-full {
+          grid-column: auto;
+        }
+
+        #before-app-mounted .loading-box {
+          min-height: 0;
+          padding: 22px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #before-app-mounted,
+        #before-app-mounted .loading-box,
+        #before-app-mounted .loading,
+        #before-app-mounted .loading-status-dot,
+        #before-app-mounted .loading-progress-bar {
+          animation: none;
+          transition: none;
+        }
       }
     </style>
 
     <script>
       (function (window) {
         window.closeLoadingContainer = function () {
-          document.getElementById("before-app-mounted").setAttribute("style", "display:none");
+          const container = document.getElementById("before-app-mounted");
+          if (!container || container.classList.contains("is-leaving")) return;
+          container.classList.add("is-leaving");
+          setTimeout(() => {
+            container.setAttribute("style", "display:none");
+          }, 340);
         };
 
         window.setLoadingTitle = function (title) {
@@ -151,17 +600,12 @@
 
         window.setAppLoadingError = function (error) {
           const container = document.getElementById("before-app-mounted");
-          const loadingBox = container.querySelector(".loading-box");
+          const loadingLive = container.querySelector(".loading-live");
           const errorBox = container.querySelector(".loading-error");
           const errorMessage = errorBox.querySelector(".error-message");
 
-          // Hide loading spinner and title
-          const loading = loadingBox.querySelector(".loading");
-          const loadingTitle = loadingBox.querySelector(".loading-title");
-          if (loading) loading.style.display = "none";
-          if (loadingTitle) loadingTitle.style.display = "none";
+          if (loadingLive) loadingLive.style.display = "none";
 
-          // Show error box with message
           errorMessage.textContent = error;
           errorBox.classList.add("show");
         };
@@ -171,14 +615,143 @@
   <body>
     <div id="before-app-mounted">
       <noscript>You need to enable JavaScript to run this Website.</noscript>
-      <div class="loading-box">
-        <div class="loading"></div>
-        <div class="loading-title">Loading...</div>
-        <div class="loading-error">
-          <div class="error-title">Error</div>
-          <div class="error-message"></div>
-          <button class="error-button" onclick="location.reload()">Reload</button>
-        </div>
+      <div class="loading-shell" aria-busy="true" aria-live="polite">
+        <aside class="loading-sidebar" aria-hidden="true">
+          <div class="loading-brand">
+            <span class="loading-brand-mark"></span>
+            <span>MCSMANAGER</span>
+          </div>
+          <div class="loading-nav">
+            <div class="loading-nav-item is-active">
+              <span class="loading-nav-icon"></span>
+              <span class="loading-nav-line"></span>
+            </div>
+            <div class="loading-nav-item">
+              <span class="loading-nav-icon"></span>
+              <span class="loading-nav-line"></span>
+            </div>
+            <div class="loading-nav-item">
+              <span class="loading-nav-icon"></span>
+              <span class="loading-nav-line"></span>
+            </div>
+            <div class="loading-nav-item">
+              <span class="loading-nav-icon"></span>
+              <span class="loading-nav-line"></span>
+            </div>
+          </div>
+        </aside>
+
+        <section class="loading-content">
+          <header class="loading-header" aria-hidden="true">
+            <div class="loading-header-left">
+              <div class="loading-top-brand">
+                <span class="loading-brand-mark"></span>
+                <span>MCSMANAGER</span>
+              </div>
+              <div class="loading-top-nav">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <div class="loading-breadcrumb">
+                <span class="loading-breadcrumb-line"></span>
+                <span class="loading-breadcrumb-line is-short"></span>
+              </div>
+            </div>
+            <div class="loading-status">
+              <span class="loading-status-dot"></span>
+              <span>Starting panel</span>
+            </div>
+          </header>
+
+          <main class="loading-main">
+            <div class="loading-grid" aria-hidden="true">
+              <div class="loading-card">
+                <div class="loading-card-title"></div>
+                <div class="loading-card-value"></div>
+                <div class="loading-card-line"></div>
+              </div>
+              <div class="loading-card">
+                <div class="loading-card-title"></div>
+                <div class="loading-card-value"></div>
+                <div class="loading-card-line"></div>
+              </div>
+              <div class="loading-card">
+                <div class="loading-card-title"></div>
+                <div class="loading-card-value"></div>
+                <div class="loading-card-line"></div>
+              </div>
+              <div class="loading-card">
+                <div class="loading-card-title"></div>
+                <div class="loading-card-value"></div>
+                <div class="loading-card-line"></div>
+              </div>
+              <div class="loading-card is-wide">
+                <div class="loading-card-title"></div>
+                <div class="loading-card-value"></div>
+                <div class="loading-card-line"></div>
+                <div class="loading-card-line"></div>
+                <div class="loading-card-line is-short"></div>
+              </div>
+              <div class="loading-card is-wide">
+                <div class="loading-card-title"></div>
+                <div class="loading-card-value"></div>
+                <div class="loading-card-line"></div>
+                <div class="loading-card-line"></div>
+                <div class="loading-card-line is-short"></div>
+              </div>
+              <div class="loading-card is-full">
+                <div class="loading-card-title"></div>
+                <div class="loading-card-line"></div>
+                <div class="loading-card-line"></div>
+                <div class="loading-card-line is-short"></div>
+              </div>
+            </div>
+
+            <div class="loading-box" role="status">
+              <div class="loading-live">
+                <div class="loading-topline">
+                  <div class="loading" aria-hidden="true"></div>
+                  <div class="loading-title">Initializing Application...</div>
+                </div>
+                <p class="loading-caption">Preparing your MCSManager workspace.</p>
+                <div class="loading-steps">
+                  <div class="loading-step">
+                    <span class="loading-step-label">
+                      <span class="loading-step-dot"></span>
+                      Interface
+                    </span>
+                    <span class="loading-step-state">Ready</span>
+                  </div>
+                  <div class="loading-step">
+                    <span class="loading-step-label">
+                      <span class="loading-step-dot"></span>
+                      Panel connection
+                    </span>
+                    <span class="loading-step-state">Loading</span>
+                  </div>
+                  <div class="loading-step">
+                    <span class="loading-step-label">
+                      <span class="loading-step-dot"></span>
+                      Workspace
+                    </span>
+                    <span class="loading-step-state">Preparing</span>
+                  </div>
+                </div>
+                <div class="loading-progress" aria-hidden="true">
+                  <div class="loading-progress-bar"></div>
+                </div>
+                <div class="loading-footnote">MCSManager Panel</div>
+              </div>
+              <div class="loading-error">
+                <div class="error-title">Error</div>
+                <div class="error-message"></div>
+                <button class="error-button" onclick="location.reload()">Reload</button>
+              </div>
+            </div>
+          </main>
+        </section>
       </div>
     </div>
     <div id="app-mount-point" style="width: 100vw; overflow: auto"></div>

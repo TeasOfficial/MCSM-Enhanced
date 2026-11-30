@@ -150,7 +150,6 @@ onMounted(() => {
                 <a-input
                   v-model:value="record[String(column.dataIndex)]"
                   class="w-full"
-                  size="large"
                   :placeholder="(column as any).placeholder"
                 />
               </a-form-item>
@@ -164,7 +163,6 @@ onMounted(() => {
                 <a-input
                   v-model:value="record[String(column.dataIndex)]"
                   class="w-full"
-                  size="large"
                   :placeholder="(column as any).placeholder"
                 />
               </a-form-item>
@@ -178,7 +176,6 @@ onMounted(() => {
                 <a-input
                   v-model:value="record[String(column.dataIndex)]"
                   class="w-full"
-                  size="large"
                   :placeholder="(column as any).placeholder"
                 />
               </a-form-item>

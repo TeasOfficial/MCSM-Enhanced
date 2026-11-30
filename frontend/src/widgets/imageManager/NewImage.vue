@@ -186,8 +186,8 @@ onMounted(async () => {});
   cursor: pointer;
 
   &:hover {
-    border: 1px solid var(--color-gray-8);
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.16);
+    border-color: var(--border-strong);
+    box-shadow: none;
   }
 }
 

@@ -569,7 +569,6 @@ defineExpose({
                     v-model:value="formData.template.description"
                     :placeholder="t('TXT_CODE_98dbd049')"
                     allow-clear
-                    size="large"
                     :auto-size="{ minRows: 1 }"
                   />
                 </a-form-item>
@@ -853,7 +852,6 @@ defineExpose({
                   </a-typography-paragraph>
                   <a-date-picker
                     v-model:value="formData.instance.dayjsEndTime"
-                    size="large"
                     show-time
                     style="width: 100%"
                     :placeholder="t('TXT_CODE_e3a77a77')"
@@ -915,7 +913,6 @@ defineExpose({
                   </a-typography-paragraph>
                   <a-input-number
                     v-model:value="formData.instance.config.stopTimeout"
-                    size="large"
                     :min="0"
                     :max="86400"
                     :step="1"
@@ -1269,7 +1266,6 @@ defineExpose({
                     </a-typography-paragraph>
                     <a-select
                       v-model:value="formData.instance.config.docker.networkMode"
-                      size="large"
                       style="width: 100%"
                       :placeholder="t('TXT_CODE_3bb646e4')"
                       @focus="loadNetworkModes"

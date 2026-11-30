@@ -40,7 +40,7 @@ const formatDate = (date: string) => {
       class="py-32 text-center"
       style="min-height: 400px"
     >
-      <a-spin size="large" style="font-size: 42px" />
+      <a-spin style="font-size: 42px" />
     </Flex>
     <Flex
       v-else-if="dataSource.length === 0"

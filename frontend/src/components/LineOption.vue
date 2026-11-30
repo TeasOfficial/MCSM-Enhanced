@@ -114,12 +114,14 @@ onMounted(() => {
   width: 100%;
   margin-bottom: 6px;
   .line-option-card {
-    transition: all 0.4s;
-    border-radius: 6px;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+    border-radius: 8px;
   }
   .line-option-card:hover {
-    border: 1px solid var(--color-gray-6) !important;
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.16);
+    border-color: var(--border-strong) !important;
+    box-shadow: none;
   }
 }
 </style>

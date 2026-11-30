@@ -27,17 +27,19 @@ defineEmits(["click"]);
 <style scoped lang="scss">
 .btn {
   padding: 6px 8px;
-  border: 1px solid rgb(0, 0, 0, 0);
+  border: 1px solid transparent;
 
   cursor: pointer;
   user-select: none;
-  transition: all 0.4s;
-  border-radius: 6px;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+  border-radius: 8px;
 
   &:hover {
-    background-color: var(--color-gray-2);
-    border: 1px solid var(--color-gray-8);
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.16);
+    background-color: var(--surface-hover);
+    border-color: var(--border-strong);
+    box-shadow: none;
   }
 }
 </style>

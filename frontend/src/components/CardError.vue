@@ -50,6 +50,6 @@ defineProps<{
 <style lang="scss" scoped>
 .icon {
   text-align: center;
-  color: var(--color-gray-7);
+  color: var(--text-muted);
 }
 </style>

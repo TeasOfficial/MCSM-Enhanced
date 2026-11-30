@@ -245,11 +245,11 @@ onMounted(async () => {
                   />
                 </template>
                 <template v-if="column.key === 'action'">
-                  <a-button class="mr-8" size="large" @click="showDetail(record)">
+                  <a-button class="mr-8" @click="showDetail(record)">
                     {{ t("TXT_CODE_f1b166e7") }}
                   </a-button>
                   <a-popconfirm :title="t('TXT_CODE_dfa17b2d')" @confirm="delImage(record)">
-                    <a-button size="large" danger>
+                    <a-button danger>
                       {{ t("TXT_CODE_ecbd7449") }}
                     </a-button>
                   </a-popconfirm>
@@ -295,7 +295,7 @@ onMounted(async () => {
                   />
                 </template>
                 <template v-if="column.key === 'action'">
-                  <a-button class="mr-8" size="large" @click="showDetail(record)">
+                  <a-button class="mr-8" @click="showDetail(record)">
                     {{ t("TXT_CODE_f1b166e7") }}
                   </a-button>
                 </template>

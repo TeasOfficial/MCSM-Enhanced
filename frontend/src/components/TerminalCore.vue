@@ -159,7 +159,8 @@ onMounted(async () => {
       <div v-show="focusHistoryList" class="history">
         <li v-for="(item, key) in history" :key="item">
           <a-tag
-            :color="key !== selectLocation ? 'blue' : '#108ee9'"
+            :color="key !== selectLocation ? 'blue' : undefined"
+            :class="{ 'history-tag-selected': key === selectLocation }"
             @click="handleClickHistoryItem(item)"
           >
             {{ item.length > 14 ? item.slice(0, 14) + "..." : item }}
@@ -263,7 +264,7 @@ onMounted(async () => {
   bottom: 0;
   top: 0;
   z-index: 10;
-  border-radius: 20px;
+  border-radius: var(--radius-surface);
 
   display: flex;
   align-items: center;
@@ -272,11 +273,10 @@ onMounted(async () => {
   .error-card-container {
     overflow: hidden;
     max-width: 440px;
-    border: 1px solid var(--color-gray-6) !important;
-    background-color: var(--color-gray-1);
-    border-radius: 4px;
+    border: 1px solid var(--border-color) !important;
+    background-color: var(--surface-color);
+    border-radius: var(--radius-surface);
     padding: 12px;
-    box-shadow: 0px 0px 2px var(--color-gray-7);
   }
 
   @media (max-width: 992px) {
@@ -381,6 +381,12 @@ onMounted(async () => {
 
   .terminal-design-tip {
     color: rgba(255, 255, 255, 0.584);
+  }
+
+  .history-tag-selected {
+    border-color: var(--accent-color);
+    background: var(--accent-soft);
+    color: var(--accent-color);
   }
 }
 </style>

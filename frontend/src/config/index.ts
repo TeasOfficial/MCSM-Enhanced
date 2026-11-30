@@ -392,7 +392,7 @@ export function getLayoutCardPool() {
       meta: {},
       width: 6,
       description: t("TXT_CODE_6f659da2"),
-      height: LayoutCardHeight.MINI,
+      height: LayoutCardHeight.SMALL,
       category: NEW_CARD_TYPE.DATA
     },
     {
@@ -403,7 +403,7 @@ export function getLayoutCardPool() {
       meta: {},
       width: 6,
       description: t("TXT_CODE_6f659da2"),
-      height: LayoutCardHeight.MINI,
+      height: LayoutCardHeight.SMALL,
       category: NEW_CARD_TYPE.DATA
     },
     {

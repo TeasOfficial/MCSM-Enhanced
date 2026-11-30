@@ -161,7 +161,6 @@ export function useHeaderMenus() {
               changeDesignMode(false);
               await saveGlobalLayoutConfig();
               notification.success({
-                placement: "top",
                 message: t("TXT_CODE_47c35915"),
                 description: t("TXT_CODE_e10c992a")
               });
@@ -199,7 +198,6 @@ export function useHeaderMenus() {
             async onOk() {
               await resetGlobalLayoutConfig();
               notification.success({
-                placement: "top",
                 message: t("TXT_CODE_15c6d4eb"),
                 description: t("TXT_CODE_e10c992a")
               });
@@ -237,7 +235,6 @@ export function useHeaderMenus() {
             async onOk() {
               changeDesignMode(true);
               notification.warning({
-                placement: "bottom",
                 type: "warning",
                 message: t("TXT_CODE_7b1adf35"),
                 description: t("TXT_CODE_6b6f1d3")
@@ -288,6 +285,10 @@ export function useHeaderMenus() {
       onclick: (r.meta.onclick as () => void) ?? undefined
     }));
     const divider: SidebarDividerEntry = { type: "divider" };
+    // Admins manage users/nodes/settings separately from the workspace pages.
+    const manageIndex = routeEntries.findIndex((entry) => entry.path === "/users");
+    const workspaceEntries = manageIndex > 0 ? routeEntries.slice(0, manageIndex) : routeEntries;
+    const manageEntries = manageIndex > 0 ? routeEntries.slice(manageIndex) : [];
     const appEntries: (SidebarAppEntry | SidebarAppDropdownEntry)[] = appMenus.value
       .filter((item) => item.conditions && !item.onlyHeader)
       .map((item) => {
@@ -309,7 +310,12 @@ export function useHeaderMenus() {
           click: item.click as () => void
         };
       });
-    return [...routeEntries, divider, ...appEntries];
+    return [
+      ...workspaceEntries,
+      ...(manageEntries.length > 0 ? [divider, ...manageEntries] : []),
+      divider,
+      ...appEntries
+    ];
   });
 
   return { menus, appMenus, sidebarItems, handleToPage };

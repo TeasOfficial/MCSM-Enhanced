@@ -68,7 +68,9 @@ function getDefaultFrontendLayoutConfig(): IPageLayoutConfig[] {
         pageTitle: "MCSManager Panel",
         logoImage: "",
         backgroundImage: "",
-        sidebarPosition: "right"
+        sidebarPosition: "left",
+        loginLayout: "page",
+        feedbackPosition: "bottom-right"
       }
     },
     {

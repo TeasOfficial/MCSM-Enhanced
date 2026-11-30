@@ -17,7 +17,13 @@ import { useLayoutContainerStore } from "@/stores/useLayoutContainerStore";
 import { arrayFilter } from "@/tools/array";
 import { pickLocalizedNotes } from "@/tools/localizedNotes";
 import { reportErrorMsg } from "@/tools/validator";
-import { DataPlaneMode, type LayoutCard, type Settings } from "@/types";
+import {
+  DataPlaneMode,
+  type FeedbackPosition,
+  type LayoutCard,
+  type LoginLayout,
+  type Settings
+} from "@/types";
 import {
   ApiOutlined,
   BankOutlined,
@@ -62,6 +68,17 @@ const sidebarPositionOptions = [
   { label: t("TXT_CODE_SETTINGS_LAYOUT_SIDEBAR_POSITION_RIGHT"), value: "right" as const }
 ];
 
+const loginLayoutOptions = [
+  { label: t("TXT_CODE_SETTINGS_LOGIN_LAYOUT_PAGE"), value: "page" as const },
+  { label: t("TXT_CODE_SETTINGS_LOGIN_LAYOUT_WINDOW"), value: "window" as const }
+];
+
+const feedbackPositionOptions = [
+  { label: t("TXT_CODE_SETTINGS_FEEDBACK_BOTTOM_LEFT"), value: "bottom-left" as const },
+  { label: t("TXT_CODE_SETTINGS_FEEDBACK_BOTTOM_RIGHT"), value: "bottom-right" as const },
+  { label: t("TXT_CODE_SETTINGS_FEEDBACK_TOP_CENTER"), value: "top-center" as const }
+];
+
 const ApacheLicense = `Copyright ${new Date().getFullYear()} MCSManager
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -87,6 +104,8 @@ const ssoSnapshot = ref({
 
 /** Current sidebar position choice; persisted in layout config theme. */
 const sidebarPosition = ref<"left" | "right">("left");
+const loginLayout = ref<LoginLayout>("page");
+const feedbackPosition = ref<FeedbackPosition>("bottom-right");
 
 const submit = async (needReload: boolean = true) => {
   if (formData.value) {
@@ -316,9 +335,56 @@ const handleSaveSidebarPosition = async () => {
     return reportErrorMsg(t("TXT_CODE_b89780e2"));
   }
   if (!cfg.theme) {
-    cfg.theme = { pageTitle: "", logoImage: "", backgroundImage: "" };
+    cfg.theme = {
+      pageTitle: "",
+      logoImage: "",
+      backgroundImage: "",
+      sidebarPosition: sidebarPosition.value,
+      loginLayout: loginLayout.value,
+      feedbackPosition: feedbackPosition.value
+    };
   }
   cfg.theme.sidebarPosition = sidebarPosition.value;
+  await setSettingsConfig(cfg);
+  message.success(t("TXT_CODE_a7907771"));
+};
+
+const handleSaveLoginLayout = async () => {
+  const cfg = await getSettingsConfig();
+  if (!cfg) {
+    return reportErrorMsg(t("TXT_CODE_b89780e2"));
+  }
+  if (!cfg.theme) {
+    cfg.theme = {
+      pageTitle: "",
+      logoImage: "",
+      backgroundImage: "",
+      sidebarPosition: sidebarPosition.value,
+      loginLayout: loginLayout.value,
+      feedbackPosition: feedbackPosition.value
+    };
+  }
+  cfg.theme.loginLayout = loginLayout.value;
+  await setSettingsConfig(cfg);
+  message.success(t("TXT_CODE_a7907771"));
+};
+
+const handleSaveFeedbackPosition = async () => {
+  const cfg = await getSettingsConfig();
+  if (!cfg) {
+    return reportErrorMsg(t("TXT_CODE_b89780e2"));
+  }
+  if (!cfg.theme) {
+    cfg.theme = {
+      pageTitle: "",
+      logoImage: "",
+      backgroundImage: "",
+      sidebarPosition: sidebarPosition.value,
+      loginLayout: loginLayout.value,
+      feedbackPosition: feedbackPosition.value
+    };
+  }
+  cfg.theme.feedbackPosition = feedbackPosition.value;
   await setSettingsConfig(cfg);
   message.success(t("TXT_CODE_a7907771"));
 };
@@ -326,7 +392,6 @@ const handleSaveSidebarPosition = async () => {
 const startDesignUI = async () => {
   changeDesignMode(true);
   notification.warning({
-    placement: "bottom",
     type: "warning",
     message: t("TXT_CODE_7b1adf35"),
     description: t("TXT_CODE_6b6f1d3")
@@ -500,6 +565,12 @@ onMounted(async () => {
   if (cfg?.theme?.sidebarPosition === "left" || cfg?.theme?.sidebarPosition === "right") {
     sidebarPosition.value = cfg.theme.sidebarPosition;
   }
+  loginLayout.value = cfg?.theme?.loginLayout === "window" ? "window" : "page";
+  const feedback = cfg?.theme?.feedbackPosition;
+  feedbackPosition.value =
+    feedback === "bottom-left" || feedback === "bottom-right" || feedback === "top-center"
+      ? feedback
+      : "bottom-right";
   setTimeout(() => {
     if (router.currentRoute.value.query.tab === "pro") {
       leftMenusPanelRef.value?.setActiveKey("pro");
@@ -653,6 +724,58 @@ onUnmounted(() => {
                       class="ml-6 mt-2"
                       :loading="submitIsLoading"
                       @click="handleSaveSidebarPosition"
+                    >
+                      {{ t("TXT_CODE_abfe9512") }}
+                    </a-button>
+                  </a-form-item>
+
+                  <a-form-item>
+                    <a-typography-title :level="5">
+                      {{ t("TXT_CODE_SETTINGS_LOGIN_LAYOUT_TITLE") }}
+                    </a-typography-title>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SETTINGS_LOGIN_LAYOUT_DESCRIPTION") }}
+                    </a-typography-paragraph>
+                    <a-select v-model:value="loginLayout" style="max-width: 320px">
+                      <a-select-option
+                        v-for="opt in loginLayoutOptions"
+                        :key="opt.value"
+                        :value="opt.value"
+                      >
+                        {{ opt.label }}
+                      </a-select-option>
+                    </a-select>
+                    <a-button
+                      type="primary"
+                      class="ml-6 mt-2"
+                      :loading="submitIsLoading"
+                      @click="handleSaveLoginLayout"
+                    >
+                      {{ t("TXT_CODE_abfe9512") }}
+                    </a-button>
+                  </a-form-item>
+
+                  <a-form-item>
+                    <a-typography-title :level="5">
+                      {{ t("TXT_CODE_SETTINGS_FEEDBACK_TITLE") }}
+                    </a-typography-title>
+                    <a-typography-paragraph type="secondary">
+                      {{ t("TXT_CODE_SETTINGS_FEEDBACK_DESCRIPTION") }}
+                    </a-typography-paragraph>
+                    <a-select v-model:value="feedbackPosition" style="max-width: 320px">
+                      <a-select-option
+                        v-for="opt in feedbackPositionOptions"
+                        :key="opt.value"
+                        :value="opt.value"
+                      >
+                        {{ opt.label }}
+                      </a-select-option>
+                    </a-select>
+                    <a-button
+                      type="primary"
+                      class="ml-6 mt-2"
+                      :loading="submitIsLoading"
+                      @click="handleSaveFeedbackPosition"
                     >
                       {{ t("TXT_CODE_abfe9512") }}
                     </a-button>
@@ -1664,8 +1787,8 @@ div {
   max-width: 640px;
   padding: 12px;
   border-radius: 6px;
-  background: var(--color-gray-2);
-  border: 1px solid var(--color-gray-4);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-color);
 }
 
 .update-notes-title {

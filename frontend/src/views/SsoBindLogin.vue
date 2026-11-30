@@ -159,7 +159,7 @@ const handleBind = async () => {
                   :placeholder="t('TXT_CODE_80a560a1')"
                 >
                   <template #suffix>
-                    <UserOutlined style="color: rgba(0, 0, 0, 0.45)" />
+                    <UserOutlined />
                   </template>
                 </a-input>
                 <a-input
@@ -171,7 +171,7 @@ const handleBind = async () => {
                   @press-enter="handleBind"
                 >
                   <template #suffix>
-                    <LockOutlined style="color: rgba(0, 0, 0, 0.45)" />
+                    <LockOutlined />
                   </template>
                 </a-input>
               </div>
@@ -186,7 +186,7 @@ const handleBind = async () => {
                   @press-enter="handleBind"
                 >
                   <template #suffix>
-                    <LockOutlined style="color: rgba(0, 0, 0, 0.45)" />
+                    <LockOutlined />
                   </template>
                 </a-input>
               </div>
@@ -208,7 +208,7 @@ const handleBind = async () => {
 
         <div v-show="step >= 2" class="sso-bind-body flex-center">
           <div style="text-align: center">
-            <CheckCircleOutlined :style="{ fontSize: '62px', color: 'var(--color-green-6)' }" />
+            <CheckCircleOutlined :style="{ fontSize: '62px', color: 'var(--color-success)' }" />
           </div>
         </div>
       </template>
@@ -231,5 +231,11 @@ const handleBind = async () => {
 .sso-bind-body {
   padding: 28px 24px;
   min-height: 300px;
+
+  /* Input affix icons must stay readable on the dark login panel */
+  :deep(.ant-input-prefix),
+  :deep(.ant-input-suffix) {
+    color: var(--text-secondary);
+  }
 }
 </style>

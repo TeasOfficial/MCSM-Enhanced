@@ -48,7 +48,7 @@ const { containerState } = useLayoutContainerStore();
 @import "@/assets/global.scss";
 
 .padding {
-  padding: 16px;
+  padding: 18px;
 }
 
 .card-panel {
@@ -65,13 +65,22 @@ const { containerState } = useLayoutContainerStore();
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: -4px; // For Ant-Design Font
-    margin-bottom: 8px;
+    gap: 12px;
+    margin: -2px 0 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+
+    :deep(.ant-typography) {
+      margin-bottom: 0;
+      font-size: 16px;
+      font-weight: 650;
+    }
   }
   .card-panel-content {
     flex-grow: 1;
     color: var(--text-color);
     position: relative;
+    min-height: 0;
   }
 }
 

@@ -514,7 +514,7 @@ onMounted(async () => {
                           </a-menu-item>
                         </a-menu>
                       </template>
-                      <a-button size="large">
+                      <a-button>
                         {{ t("TXT_CODE_fe731dfc") }}
                         <DownOutlined />
                       </a-button>

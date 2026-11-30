@@ -200,7 +200,7 @@ const columns = computed(() => {
               <template #bodyCell="{ column, record }: AntTableCell">
                 <template v-if="column.key === 'operation'">
                   <a-popconfirm :title="t('TXT_CODE_71155575')" @confirm="handleDelete(record)">
-                    <a-button danger size="large">
+                    <a-button danger>
                       {{ t("TXT_CODE_ecbd7449") }}
                     </a-button>
                   </a-popconfirm>

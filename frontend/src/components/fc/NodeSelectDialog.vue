@@ -179,17 +179,17 @@ defineExpose({
     padding: 12px;
     border-radius: 8px;
     transition: all 0.3s ease;
-    background-color: var(--color-gray-2);
-    border: 1px solid var(--color-gray-3);
+    background-color: var(--surface-muted);
+    border: 1px solid var(--border-color);
 
     &:hover {
-      background-color: var(--color-gray-4);
-      border-color: var(--color-gray-5);
+      background-color: var(--surface-hover);
+      border-color: var(--border-strong);
     }
 
     &.node-unsupported {
       border-color: var(--color-warning);
-      background-color: var(--color-warning-bg, rgba(255, 193, 7, 0.1));
+      background-color: var(--surface-muted);
     }
 
     .node-content {
@@ -201,7 +201,7 @@ defineExpose({
 
         .node-name {
           font-weight: 600;
-          color: var(--color-gray-10);
+          color: var(--text-color);
           flex: 1;
           margin-right: 8px;
         }
@@ -217,11 +217,11 @@ defineExpose({
         display: flex;
         flex-direction: column;
         gap: 4px;
-        color: var(--color-gray-8);
+        color: var(--text-secondary);
         font-size: 12px;
 
         .node-warning-text {
-          color: var(--color-warning, #faad14);
+          color: var(--color-warning);
           font-weight: 500;
         }
       }

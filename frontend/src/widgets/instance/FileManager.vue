@@ -413,7 +413,7 @@ const menuList = (record: DataType) =>
       key: "delete",
       icon: h(DeleteOutlined),
       style: {
-        color: "var(--color-red-5)"
+        color: "var(--color-danger)"
       },
       onClick: () => deleteFile(record.name)
     }
@@ -632,8 +632,8 @@ onUnmounted(() => {
             <div v-if="uploadData.current" class="flex-nowrap w-100">
               <a-progress
                 :stroke-color="{
-                  '0%': '#49b3ff',
-                  '100%': '#25f5b9'
+                  '0%': 'var(--accent-color)',
+                  '100%': 'var(--color-success)'
                 }"
                 :percent="uploadProgress"
                 :show-info="false"
@@ -691,7 +691,7 @@ onUnmounted(() => {
                 <a-typography-text :ellipsis="true" :content="dTask.path.split(/[\\/]/).pop()" />
                 <close-outlined
                   v-if="dTask.status === 0"
-                  style="margin-left: 5px; cursor: pointer; color: #ff4d4f"
+                  style="margin-left: 5px; cursor: pointer; color: var(--color-danger)"
                   type="button"
                   @click="stopDownloadFileFromUrl(dTask.taskId)"
                 />
@@ -699,8 +699,8 @@ onUnmounted(() => {
               <div class="flex-nowrap w-100">
                 <a-progress
                   :stroke-color="{
-                    '0%': '#49b3ff',
-                    '100%': '#25f5b9'
+                    '0%': 'var(--accent-color)',
+                    '100%': 'var(--color-success)'
                   }"
                   :percent="downloadProgress(dTask)"
                   :show-info="false"
@@ -715,7 +715,7 @@ onUnmounted(() => {
 
             <p
               v-if="fileStatus?.instanceFileTask && fileStatus.instanceFileTask > 0"
-              style="color: #1677ff"
+              style="color: var(--accent-color)"
             >
               <a-spin />
               {{ t("TXT_CODE_dd06dea2") + fileStatus?.instanceFileTask + t("TXT_CODE_3e959ce7") }}
@@ -924,7 +924,7 @@ onUnmounted(() => {
   color: inherit;
 
   &:hover {
-    color: #1677ff;
+    color: var(--accent-color);
   }
 }
 
@@ -949,8 +949,8 @@ onUnmounted(() => {
 }
 
 .file-breadcrumbs {
-  border: 1px solid var(--color-gray-5);
-  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
   flex: 1;
 
   .file-breadcrumbs-item {
@@ -963,13 +963,13 @@ onUnmounted(() => {
   }
 
   .file-breadcrumbs-item:hover {
-    background-color: var(--color-gray-4);
+    background-color: var(--surface-hover);
   }
 }
 
 .file-breadcrumbs-input {
   flex: 1;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 @media (max-width: 350px) {

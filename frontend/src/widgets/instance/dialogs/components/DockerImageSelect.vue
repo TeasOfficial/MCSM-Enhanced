@@ -104,7 +104,6 @@ const updateImage = (image: string) => {
   <template v-if="imageSelectMethod === 'SELECT'">
     <a-select
       :value="modelValue"
-      size="large"
       style="width: 100%"
       :placeholder="t('TXT_CODE_3bb646e4')"
       :loading="loading"

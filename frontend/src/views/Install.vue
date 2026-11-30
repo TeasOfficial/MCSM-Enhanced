@@ -247,20 +247,20 @@ const toOverview = () => {
   right: 0px;
   bottom: 0px;
   top: 0px;
-  background-color: #29292957;
+  background-color: var(--login-overlay-bg);
   display: flex;
   justify-content: center;
   align-items: center;
-  backdrop-filter: saturate(120%) blur(10px);
+  backdrop-filter: none;
   z-index: 200;
   transition: all 0.8s;
 
   .install-panel {
-    transition: all 0.6s;
+    transition: border-color 0.2s ease;
     max-width: 480px;
     width: 100%;
     background-color: var(--login-panel-bg);
-    backdrop-filter: saturate(120%) blur(12px);
+    backdrop-filter: none;
     padding: 40px;
     max-height: 100%;
   }
@@ -292,46 +292,38 @@ const toOverview = () => {
   align-items: center;
   position: relative;
   padding: 16px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--color-gray-3);
-  background: var(--color-gray-4);
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-muted);
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
   user-select: none;
   overflow: hidden;
 
   &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(135deg, rgba(24, 144, 255, 0.1) 0%, rgba(24, 144, 255, 0.05) 100%);
-    opacity: 0;
-    transition: opacity 0.3s ease;
+    display: none;
   }
 
   &:hover {
-    border-color: var(--color-gray-4);
-
-    &::before {
-      opacity: 0.5;
-    }
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
   }
 }
 
 .language-card-active {
-  border-color: #1890ff !important;
-  background: linear-gradient(135deg, rgba(24, 144, 255, 0.15) 0%, rgba(24, 144, 255, 0.08) 100%);
+  border-color: var(--accent-color) !important;
+  background: var(--accent-soft);
 
   &::before {
-    opacity: 1 !important;
+    display: none;
   }
 
   .language-check {
-    background: #1890ff;
-    border-color: #1890ff;
+    background: var(--accent-color);
+    border-color: var(--accent-color);
   }
 
   .check-icon {
@@ -341,7 +333,7 @@ const toOverview = () => {
 
   .language-label {
     text-align: center;
-    color: #1890ff;
+    color: var(--accent-color);
   }
 }
 
@@ -357,8 +349,8 @@ const toOverview = () => {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 0px solid var(--color-gray-4);
-  background-color: var(--color-gray-1);
+  border: 0 solid var(--border-color);
+  background-color: var(--surface-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -378,14 +370,14 @@ const toOverview = () => {
 .language-label {
   font-size: 15px;
   font-weight: 500;
-  color: var(--color-text-1);
-  transition: all 0.3s ease;
+  color: var(--text-color);
+  transition: color 0.2s ease;
 }
 
 .final-btn {
   padding: 10px 12px;
-  border: 1px solid var(--color-gray-2);
-  background-color: var(--color-gray-2);
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-muted);
 
   cursor: pointer;
   user-select: none;
@@ -393,8 +385,8 @@ const toOverview = () => {
   border-radius: 6px;
 
   &:hover {
-    border: 1px solid var(--color-gray-8);
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--border-strong);
+    box-shadow: none;
   }
 }
 

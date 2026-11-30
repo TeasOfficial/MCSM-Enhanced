@@ -154,6 +154,8 @@ export default class DockerStatsTask implements ILifeCycleTask {
       };
 
       instance.info = { ...instance.info, ...result };
+      // Keep a short history for the UI sparkline (cards + telemetry band).
+      instance.pushCpuMemSample();
     } catch (error) {
       // ignore error
     } finally {
@@ -189,6 +191,8 @@ export default class DockerStatsTask implements ILifeCycleTask {
       memoryUsagePercent: undefined,
       readBytes: undefined,
       writeBytes: undefined,
+      // The sparkline history belongs to the current run; don't carry it over.
+      cpuMemChart: [],
       storageUsage: 0,
       storageLimit: instance.config.docker?.maxSpace ?? 0
     };

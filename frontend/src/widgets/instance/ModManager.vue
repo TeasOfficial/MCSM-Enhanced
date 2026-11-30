@@ -488,18 +488,15 @@ onMounted(async () => {
                   display: flex;
                   justify-content: center;
                   align-items: center;
-                  background-color: rgba(128, 128, 128, 0.1);
-                  backdrop-filter: blur(10px);
-                  -webkit-backdrop-filter: blur(10px);
-                  z-index: 100;
-                  border: 2px dashed var(--ant-primary-color);
-                  border-radius: 8px;
+                  background-color: var(--surface-hover);
+                  border: 2px dashed var(--accent-color);
+                  border-radius: var(--radius-surface);
                   pointer-events: none;
                 "
               >
                 <div class="text-center">
-                  <upload-outlined style="font-size: 48px; color: var(--ant-primary-color)" />
-                  <div class="mt-2 text-lg font-bold" style="color: var(--ant-primary-color)">
+                  <upload-outlined style="font-size: 48px; color: var(--accent-color)" />
+                  <div class="mt-2 text-lg font-bold" style="color: var(--accent-color)">
                     {{ t("TXT_CODE_DRAG_TO_UPLOAD") }}
                   </div>
                 </div>
@@ -537,15 +534,15 @@ onMounted(async () => {
                         :show-zero="true"
                         :overflow-count="999"
                         :number-style="{
-                          backgroundColor: '#f0f0f0',
-                          color: '#555',
+                          backgroundColor: 'var(--surface-muted)',
+                          color: 'var(--text-secondary)',
                           boxShadow: 'none'
                         }"
                         size="small"
                       />
                       <loading-outlined
                         v-if="loading || loadingExtra"
-                        style="font-size: 12px; color: #1890ff"
+                        style="font-size: 12px; color: var(--accent-color)"
                       />
                     </Flex>
                   </template>
@@ -576,15 +573,15 @@ onMounted(async () => {
                         :show-zero="true"
                         :overflow-count="999"
                         :number-style="{
-                          backgroundColor: '#f0f0f0',
-                          color: '#555',
+                          backgroundColor: 'var(--surface-muted)',
+                          color: 'var(--text-secondary)',
                           boxShadow: 'none'
                         }"
                         size="small"
                       />
                       <loading-outlined
                         v-if="loading || loadingExtra"
-                        style="font-size: 12px; color: #1890ff"
+                        style="font-size: 12px; color: var(--accent-color)"
                       />
                     </Flex>
                   </template>

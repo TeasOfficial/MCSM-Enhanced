@@ -33,6 +33,7 @@ import InstanceConfig from "./Instance_config";
 import { IInstanceProcess } from "./interface";
 import { LifeCycleTaskManager } from "./life_cycle";
 import { IExecutable, PresetCommandManager } from "./preset";
+import { appendCpuMemSample, normalizeCpuMemSample } from "./cpu_mem_chart";
 
 export const GLOBAL_INSTANCE_KEY = "__MCSM_GLOBAL_INSTANCE__";
 export const GLOBAL_INSTANCE_UUID_KEY = "global0001";
@@ -48,6 +49,12 @@ interface IInstanceInfo {
   latency: number;
   cpuUsage?: number;
   memoryUsagePercent?: number;
+  /**
+   * Recent CPU/memory samples of this instance, newest last. Maintained by the
+   * runtime stats task (see `pushCpuMemSample`) purely for UI sparklines, so it
+   * is capped and intentionally lossy.
+   */
+  cpuMemChart: { cpu: number; mem: number }[];
   rxBytes?: number;
   txBytes?: number;
   rxRate?: number;
@@ -118,6 +125,7 @@ export default class Instance extends EventEmitter {
     playersChart: [],
     openFrpStatus: false,
     latency: 0,
+    cpuMemChart: [],
     allocatedPorts: []
   };
 
@@ -480,8 +488,31 @@ export default class Instance extends EventEmitter {
       playersChart: [],
       openFrpStatus: false,
       latency: 0,
+      cpuMemChart: [],
       allocatedPorts: this.info.allocatedPorts ?? []
     };
+  }
+
+  /**
+   * Append the newest CPU/memory sample for the UI sparkline.
+   * Called by the runtime stats task right after `info` was refreshed; the
+   * buffer is capped so it can never grow without bound.
+   */
+  pushCpuMemSample() {
+    // Defensive: any future code path that rebuilds `info` must not turn the
+    // stats interval into a silent no-op.
+    if (!Array.isArray(this.info.cpuMemChart)) this.info.cpuMemChart = [];
+    const limit = Number(this.info.memoryLimit);
+    const percentFromUsage =
+      limit > 0 ? Math.round((Number(this.info.memoryUsage) / limit) * 100) : undefined;
+    const mem =
+      this.info.memoryUsagePercent != null
+        ? Number(this.info.memoryUsagePercent)
+        : percentFromUsage;
+    appendCpuMemSample(
+      this.info.cpuMemChart,
+      normalizeCpuMemSample(this.info.cpuUsage, mem)
+    );
   }
 
   // destroy this instance

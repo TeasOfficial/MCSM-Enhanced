@@ -80,11 +80,12 @@ defineExpose({
   .left-menu {
     height: 100%;
     float: left;
-    width: 240px;
-    padding: 12px 16px;
-    background-color: var(--color-gray-4);
-    border-top-left-radius: 4px;
-    border-bottom-left-radius: 4px;
+    width: 220px;
+    padding: 12px;
+    background-color: var(--surface-muted);
+    border-right: 1px solid var(--border-color);
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
   }
   .right-content {
     padding-right: 1px;

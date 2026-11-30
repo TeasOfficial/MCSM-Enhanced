@@ -132,7 +132,6 @@ onMounted(() => {
             <div class="button">
               <a-button
                 type="link"
-                size="large"
                 shape="circle"
                 :icon="playerButtonIcon"
                 style="width: auto; height: auto; font-size: 14px"

@@ -231,7 +231,7 @@ function platformDisplayText(platform: string): string {
   border-radius: 4px;
 }
 .package-table-thumb-placeholder {
-  color: var(--color-gray-6);
+  color: var(--text-muted);
   font-size: 12px;
 }
 .package-table-ellipsis-cell {
@@ -255,7 +255,7 @@ function platformDisplayText(platform: string): string {
   display: inline-flex;
 }
 .package-docker-optional-help-icon {
-  color: var(--color-gray-6);
+  color: var(--text-muted);
   cursor: help;
   font-size: 14px;
 }
@@ -267,13 +267,13 @@ function platformDisplayText(platform: string): string {
 .config-modal-json {
   margin: 0;
   padding: 12px;
-  background: var(--color-gray-2);
+  background: var(--surface-muted);
   border-radius: 6px;
   font-size: 12px;
   line-height: 1.5;
   font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
   /* white-space: pre-wrap;
   word-break: break-all; */
-  color: var(--color-gray-12);
+  color: var(--text-color);
 }
 </style>

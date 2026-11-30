@@ -172,6 +172,10 @@ declare global {
     remoteMappings: IPanelOverviewRemoteMappingResponse[];
     available: boolean;
     remarks: string;
+    /** Most recent panel→daemon round-trip time in ms (0 = never sampled). */
+    latency?: number;
+    /** Recent panel→daemon round-trip samples (ms) for UI sparklines. */
+    latencyChart?: number[];
     config: {
       language: string;
       uploadSpeedRate: number;
@@ -246,6 +250,10 @@ declare global {
       backgroundImage: string;
       /** Main app navigation: "left" = sidebar, "right" = top header only */
       sidebarPosition?: "left" | "right";
+      /** Login presentation: full page by default, or the legacy window overlay. */
+      loginLayout?: "page" | "window";
+      /** Global feedback placement for message and notification popups. */
+      feedbackPosition?: "bottom-left" | "bottom-right" | "top-center";
     };
   }
 
