@@ -10,18 +10,23 @@ import { $t } from "../i18n";
 import { speedLimit } from "../middleware/limit";
 import validator from "../middleware/validator";
 import { getUserUuid } from "../service/passport_service";
-import { isHaveInstanceByUuid } from "../service/permission_service";
+import { hasInstancePermissionByUuid, isHaveInstanceByUuid } from "../service/permission_service";
 
 router.use(async (ctx, next) => {
   const daemonId = String(ctx.query.daemonId);
   const instanceId = String(ctx.query.instanceId);
   const userUuid = getUserUuid(ctx);
-  if (isHaveInstanceByUuid(userUuid, daemonId, instanceId)) {
-    await next();
-  } else {
+  if (!isHaveInstanceByUuid(userUuid, daemonId, instanceId)) {
     ctx.status = 403;
     ctx.body = $t("TXT_CODE_eb401a37");
+    return;
   }
+  if (!hasInstancePermissionByUuid(userUuid, daemonId, instanceId, "config")) {
+    ctx.status = 403;
+    ctx.body = $t("TXT_CODE_permission.forbiddenInstanceAction");
+    return;
+  }
+  await next();
 });
 
 router.get(

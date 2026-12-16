@@ -18,15 +18,6 @@ const daemonId = getMetaOrRouteValue("daemonId");
 const type = getMetaOrRouteValue("type");
 
 const { toPage } = useAppRouters();
-const toConsole = () => {
-  toPage({
-    path: "/instances/terminal",
-    query: {
-      daemonId,
-      instanceId
-    }
-  });
-};
 
 const InstanceConfigsList = ref<InstanceConfigs[]>([]);
 const { execute, state: realFiles, isLoading } = getConfigFileList();
@@ -86,13 +77,6 @@ onMounted(async () => {
 
 <template>
   <div class="ag-config-page">
-    <div class="ag-step-nav">
-      <button type="button" class="ag-back-pill" @click="toConsole">
-        <span>←</span>
-        <span>{{ t("TXT_CODE_95b9833f") }}</span>
-      </button>
-    </div>
-
     <section class="ag-page-hero">
       <div class="ag-title-row">
         <h1 class="ag-page-title">{{ card.title }}</h1>
@@ -144,33 +128,6 @@ onMounted(async () => {
   padding-top: 6px;
   padding-bottom: 40px;
   text-align: left;
-}
-
-.ag-step-nav {
-  margin-bottom: 12px;
-}
-
-.ag-back-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-2);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover {
-    border-color: var(--border-hover);
-    color: var(--text);
-    background: var(--surface-solid);
-  }
 }
 
 .ag-page-hero {

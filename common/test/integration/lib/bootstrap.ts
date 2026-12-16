@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import net from "node:net";
+import { randomBytes } from "node:crypto";
 import { type ChildProcess } from "node:child_process";
 import { copySync } from "fs-extra";
 import { world, saveState, writeFindings, REPO, RUNTIME_FILE } from "./world";
@@ -16,6 +18,32 @@ export interface Runtime {
   workDir: string;
   daemonProc?: ChildProcess;
   panelProc?: ChildProcess;
+}
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve(port);
+      });
+    });
+  });
+}
+
+async function allocatePorts() {
+  if (process.env.MCSM_INTEGRATION_DYNAMIC_PORTS !== "1") {
+    return { daemonPort: 24444, panelPort: 23333, panelDataPort: 23334 };
+  }
+  const ports = new Set<number>();
+  while (ports.size < 3) ports.add(await freePort());
+  const [daemonPort, panelPort, panelDataPort] = Array.from(ports);
+  return { daemonPort, panelPort, panelDataPort };
 }
 
 // Boot a real daemon + panel in an isolated tmp workspace.
@@ -38,6 +66,18 @@ export async function bootRuntime(): Promise<Runtime> {
   if (fs.existsSync(mc)) fs.copyFileSync(mc, path.join(panelDir, "data", "market_cache.json"));
 
   world.workDir = workDir;
+  const { daemonPort, panelPort, panelDataPort } = await allocatePorts();
+  if (process.env.MCSM_INTEGRATION_DYNAMIC_PORTS === "1") {
+    fs.mkdirSync(path.join(daemonDir, "data", "Config"), { recursive: true });
+    fs.writeFileSync(
+      path.join(daemonDir, "data", "Config", "global.json"),
+      JSON.stringify({
+        port: daemonPort,
+        key: randomBytes(32).toString("hex"),
+        language: "en_us"
+      })
+    );
+  }
 
   // 1) start daemon (detached => own process group for clean group-kill)
   const daemonProc = spawnApp({
@@ -57,8 +97,24 @@ export async function bootRuntime(): Promise<Runtime> {
 
   const key = "mcsm-it-" + Math.random().toString(36).slice(2, 14);
   world.key = key;
-  const panelUrl = "http://127.0.0.1:23333";
-  const daemonHttpUrl = "http://127.0.0.1:24444";
+  const panelUrl = `http://127.0.0.1:${panelPort}`;
+  const daemonHttpUrl = `http://127.0.0.1:${daemonPort}`;
+  world.panelUrl = panelUrl;
+  world.daemonHttpUrl = daemonHttpUrl;
+  saveState();
+  if (process.env.MCSM_INTEGRATION_DYNAMIC_PORTS === "1") {
+    fs.mkdirSync(path.join(panelDir, "data", "SystemConfig"), { recursive: true });
+    fs.writeFileSync(
+      path.join(panelDir, "data", "SystemConfig", "config.json"),
+      JSON.stringify({
+        httpPort: panelPort,
+        dataPort: panelDataPort,
+        dataPlane: "proxy",
+        canFileManager: true,
+        language: "en_us"
+      })
+    );
+  }
 
   // 2) start panel with the integration-test flag
   const panelProc = spawnApp({
@@ -85,9 +141,18 @@ export async function bootRuntime(): Promise<Runtime> {
   let daemonId = "";
   await waitFor(
     async () => {
-      const r = await requestPanel({ method: "GET", path: "/service/remote_services_list", key, timeout: 8000 });
+      const r = await requestPanel({
+        method: "GET",
+        path: "/service/remote_services_list",
+        key,
+        timeout: 8000
+      });
       const list: any = r.data;
-      const arr = Array.isArray(list) ? list : Array.isArray((list as any)?.data) ? (list as any).data : [];
+      const arr = Array.isArray(list)
+        ? list
+        : Array.isArray((list as any)?.data)
+        ? (list as any).data
+        : [];
       if (arr.length > 0) {
         daemonId = arr[0].uuid;
         return true;
@@ -102,7 +167,13 @@ export async function bootRuntime(): Promise<Runtime> {
   // (install_instance forwards role=ADMIN hardcoded, so a normal user CAN
   //  reinstall once the panel-level allowUsePreset gate is open.)
   try {
-    await requestPanel({ method: "PUT", path: "/overview/setting", key, body: { allowUsePreset: true }, timeout: 8000 });
+    await requestPanel({
+      method: "PUT",
+      path: "/overview/setting",
+      key,
+      body: { allowUsePreset: true },
+      timeout: 8000
+    });
   } catch {
     /* best effort */
   }

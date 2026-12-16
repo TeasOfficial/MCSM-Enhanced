@@ -78,22 +78,44 @@ const getLanguageExtension = () => {
 let editor: EditorView | null = null;
 
 const createThemeExtension = () => {
+  const monoStack =
+    '"JetBrains Mono Variable", "JetBrains Mono", "Google Sans Code", "Cascadia Mono", "Consolas", "Google Sans SC", "DengXian", "等线", "Microsoft YaHei", monospace';
   return EditorView.theme({
     "&": {
+      backgroundColor: "#0f1117",
+      fontFamily: monoStack,
       fontSize: `${currentFontSize.value}px`,
       lineHeight: `${currentLineHeight.value}px`,
       "--cm-lint-marker-error-color": "#dc3545"
     },
+    "&.cm-focused": {
+      outline: "none"
+    },
+    ".cm-scroller": {
+      fontFamily: monoStack
+    },
     ".cm-content": {
+      fontFamily: monoStack,
       fontSize: `${currentFontSize.value}px`,
       lineHeight: `${currentLineHeight.value}px`,
-      "border-left": "1px solid #fbfbfb"
+      padding: "12px 0"
     },
     ".cm-gutters": {
-      backgroundColor: "#1a1a1c",
-      color: "#666672",
+      backgroundColor: "#0f1117",
+      color: "rgba(243, 245, 248, 0.32)",
+      borderRight: "1px solid rgba(255, 255, 255, 0.07)",
+      fontFamily: monoStack,
       fontSize: `${currentFontSize.value}px`,
-      minWidth: `${currentFontSize.value * 3}px`
+      minWidth: `${currentFontSize.value * 3}px`,
+      paddingRight: "8px",
+      userSelect: "none"
+    },
+    ".cm-activeLine": {
+      backgroundColor: "rgba(255, 255, 255, 0.035)"
+    },
+    ".cm-activeLineGutter": {
+      backgroundColor: "rgba(255, 255, 255, 0.04)",
+      color: "rgba(243, 245, 248, 0.72)"
     }
   });
 };
@@ -205,13 +227,27 @@ onBeforeUnmount(() => {
 .editor-wrapper {
   height: v-bind("props.height");
   overflow: auto;
-  background: #1e1e1e;
-  border-radius: 6px;
+  background: #0f1117;
   touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+  }
 
   @media (max-width: 768px) {
     height: v-bind("props.height || '60vh'");
-    border-radius: 0;
   }
 }
 
@@ -221,8 +257,11 @@ onBeforeUnmount(() => {
 }
 
 .file-editor {
+  min-height: 100%;
+
   :deep(.cm-editor) {
     min-height: v-bind("props.height");
+    background: #0f1117;
     transition: font-size 0.1s ease-out;
   }
 

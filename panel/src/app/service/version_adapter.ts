@@ -1,6 +1,7 @@
 import { t } from "i18next";
 import { GlobalVariable, migrateLegacyUpdateSourceUrl } from "mcsmanager-common";
 import StorageSubsystem from "../common/system_storage";
+import { INSTANCE_PERMISSION_ALL, sanitizeInstancePermissions } from "../entity/user";
 import { systemConfig } from "../setting";
 import { hasVersionChanged } from "../version";
 import { logger } from "./log";
@@ -29,6 +30,22 @@ function refactorUserConfig(config: any) {
         iterator.daemonId = iterator.serviceUuid;
         delete iterator.serviceUuid;
         changed = true;
+      }
+      if (iterator.permissions == null) {
+        iterator.permissions = [...INSTANCE_PERMISSION_ALL];
+        changed = true;
+      } else {
+        const permissions = sanitizeInstancePermissions(iterator.permissions);
+        if (permissions == null) {
+          iterator.permissions = [];
+          changed = true;
+        } else if (
+          permissions.length !== iterator.permissions.length ||
+          permissions.some((permission, index) => permission !== iterator.permissions[index])
+        ) {
+          iterator.permissions = permissions;
+          changed = true;
+        }
       }
     }
   }

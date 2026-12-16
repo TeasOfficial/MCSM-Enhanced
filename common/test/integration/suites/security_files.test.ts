@@ -96,9 +96,10 @@ describe("security: file + upload/download hardening", () => {
     expect(first.data.toString("utf-8")).toBe("SINGLE-USE");
 
     const replay = await downloadFromDaemon(pp, "sec_dl.txt");
-    expect(replay.httpStatus, "passport replay must be rejected (mission deleted after use)").not.toBe(
-      200
-    );
+    expect(
+      replay.httpStatus,
+      "passport replay must be rejected (mission deleted after use)"
+    ).not.toBe(200);
   });
 
   it("an UPLOAD passport cannot be used on /download (mission-type mismatch)", async () => {
@@ -235,7 +236,9 @@ describe("security: file + upload/download hardening", () => {
     ] as Array<[string, string, string[]]>) {
       const pp = await getUploadPassport(di(), world.instance.uuid!, u1().cookie, u1().token, ".");
       const up = await uploadToDaemon(pp, zipPath, zipName, { unzip: false });
-      expect(up.httpStatus, `upload ${zipName}: ${JSON.stringify(up.data).slice(0, 120)}`).toBe(200);
+      expect(up.httpStatus, `upload ${zipName}: ${JSON.stringify(up.data).slice(0, 120)}`).toBe(
+        200
+      );
 
       const d = await requestPanel({
         method: "POST",
@@ -275,17 +278,24 @@ describe("security: file + upload/download hardening", () => {
       content: Buffer.alloc(0),
       pieceSize: 1024
     });
-    expect(z?.data?.id, `size=0 upload must complete: ${JSON.stringify(z).slice(0, 120)}`).toBeTruthy();
+    expect(
+      z?.data?.id,
+      `size=0 upload must complete: ${JSON.stringify(z).slice(0, 120)}`
+    ).toBeTruthy();
     const zList = await listFiles(di(), world.instance.uuid!, u1().cookie, u1().token, ".");
     expect(names(zList), "the empty file must land in the workspace").toContain("sec_zero.bin");
 
     // size=NaN: the writer init must reject (ftruncate ERR_OUT_OF_RANGE).
     const nan = await base("sec_nan.bin");
-    const nanRaw = await axios.post(`${nan.base}/upload-new/${encodeURIComponent(nan.password)}`, null, {
-      params: { filename: nan.name, size: "abc", unzip: 0, overwrite: "false" },
-      validateStatus: () => true,
-      timeout: 30000
-    });
+    const nanRaw = await axios.post(
+      `${nan.base}/upload-new/${encodeURIComponent(nan.password)}`,
+      null,
+      {
+        params: { filename: nan.name, size: "abc", unzip: 0, overwrite: "false" },
+        validateStatus: () => true,
+        timeout: 30000
+      }
+    );
     expect(
       nanRaw.status,
       `size=NaN must be rejected: ${JSON.stringify(nanRaw.data).slice(0, 120)}`
@@ -293,11 +303,15 @@ describe("security: file + upload/download hardening", () => {
 
     // offset past EOF: a piece that would write beyond `size` must be refused.
     const over = await base("sec_over.bin");
-    const init = await axios.post(`${over.base}/upload-new/${encodeURIComponent(over.password)}`, null, {
-      params: { filename: over.name, size: 8, unzip: 0, overwrite: "false" },
-      validateStatus: () => true,
-      timeout: 30000
-    });
+    const init = await axios.post(
+      `${over.base}/upload-new/${encodeURIComponent(over.password)}`,
+      null,
+      {
+        params: { filename: over.name, size: 8, unzip: 0, overwrite: "false" },
+        validateStatus: () => true,
+        timeout: 30000
+      }
+    );
     const id = init.data?.data?.id;
     expect(id, `upload-new(8): ${JSON.stringify(init.data).slice(0, 120)}`).toBeTruthy();
 
@@ -333,7 +347,9 @@ describe("security: file + upload/download hardening", () => {
       token: u1().token,
       query: { daemonId: di(), uuid: world.instance.uuid }
     });
-    expect(mine.httpStatus, `/files/status u1: ${JSON.stringify(mine.raw).slice(0, 160)}`).toBe(200);
+    expect(mine.httpStatus, `/files/status u1: ${JSON.stringify(mine.raw).slice(0, 160)}`).toBe(
+      200
+    );
     // The daemon returns `disks` (host volume letters on Windows). The panel
     // redacts it for non-admins as an EMPTY ARRAY - keeping the frontend
     // `disks: string[]` contract while leaking no host information. (An empty
@@ -351,9 +367,10 @@ describe("security: file + upload/download hardening", () => {
       token: adm().token,
       query: { daemonId: di(), uuid: world.instance.uuid }
     });
-    expect(adminView.httpStatus, `/files/status admin: ${JSON.stringify(adminView.raw).slice(0, 160)}`).toBe(
-      200
-    );
+    expect(
+      adminView.httpStatus,
+      `/files/status admin: ${JSON.stringify(adminView.raw).slice(0, 160)}`
+    ).toBe(200);
     expect(Array.isArray(adminView.data?.disks), "admin keeps the disk list").toBe(true);
   });
 });
@@ -411,9 +428,9 @@ describe("security: SSRF / URL-fetch gates", () => {
     // is needed: every target below is refused at validation time.
     for (const url of [
       "file:///etc/passwd",
-      "http://127.0.0.1:24444/",
+      `${world.daemonHttpUrl}/`,
       "http://169.254.169.254/latest/meta-data/",
-      "http://localhost:23333/",
+      `${world.panelUrl}/`,
       "http://metadata/"
     ]) {
       const r = await requestPanel({
@@ -425,9 +442,10 @@ describe("security: SSRF / URL-fetch gates", () => {
         body: { url, file_name: "sec_ssrf_probe.bin" },
         timeout: 30000
       });
-      expect(r.httpStatus, `SSRF target ${url} must be refused: ${JSON.stringify(r.raw).slice(0, 140)}`).not.toBe(
-        200
-      );
+      expect(
+        r.httpStatus,
+        `SSRF target ${url} must be refused: ${JSON.stringify(r.raw).slice(0, 140)}`
+      ).not.toBe(200);
       // Pin the REASON (daemon checkSafeUrl) - a generic failure would go
       // green even if the URL guard were removed and something else errored.
       expect(
@@ -438,9 +456,9 @@ describe("security: SSRF / URL-fetch gates", () => {
     const f = await listFiles(di(), world.instance.uuid!, u1().cookie, u1().token, ".");
     expect(names(f), "no probe file may be created").not.toContain("sec_ssrf_probe.bin");
     // daemon alive afterwards
-    expect((await listFiles(di(), world.instance.uuid!, u1().cookie, u1().token, ".")).httpStatus).toBe(
-      200
-    );
+    expect(
+      (await listFiles(di(), world.instance.uuid!, u1().cookie, u1().token, ".")).httpStatus
+    ).toBe(200);
     addFinding({
       id: "F-download-url-ssrf-guard",
       step: "ssrf",

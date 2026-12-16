@@ -5,6 +5,7 @@ import { DataPlaneMode } from "../entity/setting";
 import { ROLE } from "../entity/user";
 import { $t } from "../i18n";
 import { speedLimit } from "../middleware/limit";
+import instancePermission from "../middleware/instance_permission";
 import permission from "../middleware/permission";
 import validator from "../middleware/validator";
 import { updateInstanceWithAudit } from "../service/instance_config_audit";
@@ -13,7 +14,11 @@ import { checkInstanceAdvancedParams, getAppMarketList } from "../service/instan
 import { getOperationLoggerOperator, operationLogger } from "../service/operation_logger";
 import { getUserPermission, getUserUuid } from "../service/passport_service";
 import { timeUuid } from "../service/password";
-import { isHaveInstanceByUuid, isTopPermissionByUuid } from "../service/permission_service";
+import {
+  hasInstancePermissionByUuid,
+  isHaveInstanceByUuid,
+  isTopPermissionByUuid
+} from "../service/permission_service";
 import RemoteRequest, {
   INSTANCE_KILL_TIMEOUT,
   RemoteRequestTimeoutError
@@ -44,6 +49,7 @@ router.all(
   "/open",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String } }),
+  instancePermission("start"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -75,6 +81,7 @@ router.all(
   "/stop",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String } }),
+  instancePermission("stop"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -103,6 +110,7 @@ router.all(
   "/command",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String, command: String } }),
+  instancePermission("terminal"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -126,6 +134,7 @@ router.all(
   "/restart",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String } }),
+  instancePermission("restart"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -153,6 +162,7 @@ router.all(
   "/kill",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String } }),
+  instancePermission("kill"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -186,6 +196,7 @@ router.all(
   validator({
     query: { daemonId: String, uuid: String }
   }),
+  instancePermission("update"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -241,6 +252,7 @@ router.post(
   "/stream_channel",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String } }),
+  instancePermission("terminal"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -292,6 +304,7 @@ router.post(
   "/process_config/list",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String } }),
+  instancePermission("config"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -318,6 +331,7 @@ router.get(
   "/process_config/file",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String, fileName: String } }),
+  instancePermission("config"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -347,6 +361,7 @@ router.put(
   "/process_config/file",
   permission({ level: ROLE.USER }),
   validator({ query: { daemonId: String, uuid: String, fileName: String } }),
+  instancePermission("config"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -401,6 +416,7 @@ router.put(
     query: { uuid: String, daemonId: String },
     body: {}
   }),
+  instancePermission("config"),
   async (ctx) => {
     try {
       // Here is the low-privileged user configuration setting interface,
@@ -442,6 +458,35 @@ router.put(
         autoRestart: toBoolean(config.eventTask?.autoRestart),
         autoRestartMaxTimes: toNumber(config.eventTask?.autoRestartMaxTimes)
       };
+      const currentUserUuid = getUserUuid(ctx);
+      const permissionDaemonId = String(ctx.query.daemonId || "");
+      const permissionInstanceUuid = String(ctx.query.uuid || "");
+      if (
+        eventTask.autoStart &&
+        !hasInstancePermissionByUuid(
+          currentUserUuid,
+          permissionDaemonId,
+          permissionInstanceUuid,
+          "start"
+        )
+      ) {
+        ctx.status = 403;
+        ctx.body = $t("TXT_CODE_permission.forbiddenInstanceAction");
+        return;
+      }
+      if (
+        eventTask.autoRestart &&
+        !hasInstancePermissionByUuid(
+          currentUserUuid,
+          permissionDaemonId,
+          permissionInstanceUuid,
+          "restart"
+        )
+      ) {
+        ctx.status = 403;
+        ctx.body = $t("TXT_CODE_permission.forbiddenInstanceAction");
+        return;
+      }
 
       // web terminal settings
       const terminalOption = {
@@ -505,6 +550,7 @@ router.get(
   "/outputlog",
   permission({ level: ROLE.USER, speedLimit: false }),
   validator({ query: { daemonId: String, uuid: String } }),
+  instancePermission("terminal"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -544,6 +590,7 @@ router.post(
     query: { daemonId: String, uuid: String, task_name: String },
     body: {}
   }),
+  instancePermission("update"),
   async (ctx) => {
     try {
       const daemonId = String(ctx.query.daemonId);
@@ -574,6 +621,7 @@ router.post(
     query: { daemonId: String, uuid: String },
     body: { description: String, title: String }
   }),
+  instancePermission("update"),
   async (ctx) => {
     if (systemConfig?.allowUsePreset === false && !isTopPermissionByUuid(getUserUuid(ctx))) {
       ctx.status = 403;

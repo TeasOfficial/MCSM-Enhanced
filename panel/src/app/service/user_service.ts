@@ -6,7 +6,14 @@ import { authenticator } from "otplib";
 import { v4 } from "uuid";
 import Storage from "../common/storage/sys_storage";
 import { IUser } from "../entity/entity_interface";
-import { IUserApp, User, UserPassWordType } from "../entity/user";
+import {
+  INSTANCE_PERMISSION_ALL,
+  InstancePermission,
+  IUserApp,
+  sanitizeInstancePermissions,
+  User,
+  UserPassWordType
+} from "../entity/user";
 import { $t } from "../i18n";
 import { logger } from "./log";
 
@@ -145,12 +152,18 @@ class UserSubsystem {
     instanceIds.forEach((value) => {
       if (!value.daemonId || !value.instanceUuid)
         throw new Error("Type error, The instances of user must be IUserHaveInstance array.");
+      if (value.permissions != null && sanitizeInstancePermissions(value.permissions) == null)
+        throw new Error("Type error, Invalid instance permissions.");
     });
     user.instances = [];
     instanceIds.forEach((value) => {
       user.instances.push({
         instanceUuid: String(value.instanceUuid),
-        daemonId: String(value.daemonId)
+        daemonId: String(value.daemonId),
+        permissions:
+          value.permissions == null
+            ? [...INSTANCE_PERMISSION_ALL]
+            : (sanitizeInstancePermissions(value.permissions) as InstancePermission[])
       });
     });
   }

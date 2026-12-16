@@ -734,6 +734,10 @@
   "TXT_CODE_510bd294": "Only support ZIP format. The file will be automatically decompressed into the 'File Directory'",
   "TXT_CODE_5112fcb2": "Forge Server",
   "TXT_CODE_511aea70": "Permission",
+  "TXT_CODE_INSTANCE_PERMISSION_DESC": "Choose which operations this user can perform on this instance. Viewing instance status is always allowed after assignment.",
+  "TXT_CODE_INSTANCE_PERMISSION_FULL": "Full access",
+  "TXT_CODE_INSTANCE_OPEN_WORKSPACE": "Open workspace",
+  "TXT_CODE_INSTANCE_PERMISSION_VIEW_ONLY": "View only",
   "TXT_CODE_51289627": "Is Installation Complete",
   "TXT_CODE_5143c584": "Prevent creating custom messages with death information protection mechanism.",
   "TXT_CODE_514e064a": "Panel Binding IP",
@@ -2991,6 +2995,7 @@
   "TXT_CODE_passport_router.registerErr": "Task name or key cannot be empty",
   "TXT_CODE_permission.apiError": "Incorrect key",
   "TXT_CODE_permission.forbidden": "Insufficient Permissions",
+  "TXT_CODE_permission.forbiddenInstanceAction": "This user is not allowed to perform this operation on the instance.",
   "TXT_CODE_permission.forbiddenInstance": "[Forbidden] [Middleware] Incorrect parameters or unauthorized access to the instance.",
   "TXT_CODE_permission.forbiddenTokenError": "Token validation failed, access denied",
   "TXT_CODE_permission.tooFast": "Too many requests, please try again later",
@@ -3340,5 +3345,12 @@
   "TXT_CODE_ag.searchInstancesPlaceholder": "Search instances or tags...",
   "TXT_CODE_ag.viewGrid": "Card view",
   "TXT_CODE_ag.viewList": "List view",
-  "TXT_CODE_ag.switchNode": "Switch node"
+  "TXT_CODE_ag.switchNode": "Switch node",
+  "TXT_CODE_USER_NO_ASSIGNED_INSTANCES": "No assigned instances yet",
+  "TXT_CODE_NO_SCHEDULES": "No scheduled tasks yet",
+  "TXT_CODE_ag.fullscreen": "Fullscreen",
+  "TXT_CODE_ag.exitFullscreen": "Exit fullscreen",
+  "TXT_CODE_ag.connected": "Connected",
+  "TXT_CODE_ag.connecting": "Connecting",
+  "TXT_CODE_ag.disconnected": "Disconnected"
 }

@@ -10,7 +10,11 @@ import { getInstanceNameSafely } from "../service/instance_name_service";
 import { getOperationLoggerOperator, operationLogger } from "../service/operation_logger";
 import { getUserPermission, getUserUuid } from "../service/passport_service";
 import { timeUuid } from "../service/password";
-import { isHaveInstanceByUuid, isTopPermissionByUuid } from "../service/permission_service";
+import {
+  hasInstancePermissionByUuid,
+  isHaveInstanceByUuid,
+  isTopPermissionByUuid
+} from "../service/permission_service";
 import RemoteRequest from "../service/remote_command";
 import RemoteServiceSubsystem from "../service/remote_service";
 import { systemConfig } from "../setting";
@@ -28,12 +32,17 @@ router.use(async (ctx, next) => {
     ctx.body = $t("TXT_CODE_router.file.off");
     return;
   }
-  if (isHaveInstanceByUuid(userUuid, daemonId, instanceUuid)) {
-    await next();
-  } else {
+  if (!isHaveInstanceByUuid(userUuid, daemonId, instanceUuid)) {
     ctx.status = 403;
     ctx.body = $t("TXT_CODE_permission.forbiddenInstance");
+    return;
   }
+  if (!hasInstancePermissionByUuid(userUuid, daemonId, instanceUuid, "files")) {
+    ctx.status = 403;
+    ctx.body = $t("TXT_CODE_permission.forbiddenInstanceAction");
+    return;
+  }
+  await next();
 });
 
 router.get(

@@ -61,14 +61,21 @@ const names = (r: any) => (r?.data?.items || []).map((x: any) => x.name);
 // contains the panel port (23333); in direct mode it contains the daemon
 // port (24444).
 const panelPort =
-  (world.panelUrl.replace(/^https?:\/\//, "").match(/:(\d+)/)?.pop()) || "23333";
+  world.panelUrl
+    .replace(/^https?:\/\//, "")
+    .match(/:(\d+)/)
+    ?.pop() || "23333";
 const daemonPort =
-  (world.daemonHttpUrl.replace(/^https?:\/\//, "").match(/:(\d+)/)?.pop()) || "24444";
+  world.daemonHttpUrl
+    .replace(/^https?:\/\//, "")
+    .match(/:(\d+)/)
+    ?.pop() || "24444";
 const isPanelAddr = (a: any) => String(a ?? "").includes(String(panelPort));
 const isDaemonAddr = (a: any) => String(a ?? "").includes(String(daemonPort));
 
 // The panel base URL for raw-axios calls (e.g. forged-token tests).
 const panelBase = world.panelUrl; // http://127.0.0.1:23333
+const panelAddr = panelBase.replace(/^https?:\/\//, "");
 
 // The verified POST /api/instance create body — uses `nickname` (NOT
 // `full_name`); mirrors dataplane.test.ts + streams.test.ts.
@@ -105,10 +112,7 @@ async function openStream(user: { cookie: string; token: string }): Promise<Stre
     token: user.token,
     query: { daemonId: di(), uuid: iu() }
   });
-  expect(
-    sc.httpStatus,
-    `stream_channel: ${JSON.stringify(sc.raw).slice(0, 200)}`
-  ).toBe(200);
+  expect(sc.httpStatus, `stream_channel: ${JSON.stringify(sc.raw).slice(0, 200)}`).toBe(200);
   expect(sc.data?.addr, "stream_channel must return addr").toBeTruthy();
   expect(sc.data?.password, "stream_channel must return password").toBeTruthy();
   return createStream(sc.data.addr, sc.data.prefix, sc.data.password);
@@ -146,10 +150,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
       query: { daemonId: di() },
       body: createBody()
     });
-    expect(
-      r.httpStatus,
-      `create instance: ${JSON.stringify(r.raw).slice(0, 200)}`
-    ).toBe(200);
+    expect(r.httpStatus, `create instance: ${JSON.stringify(r.raw).slice(0, 200)}`).toBe(200);
     expect(r.data?.instanceUuid, "create must return instanceUuid").toBeTruthy();
     world.instance.uuid = r.data.instanceUuid;
     saveState();
@@ -161,10 +162,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
     // Upload test.mjs fixture (direct mode at this point). Use the chunked
     // path so the daemon logs "Browser Uploaded File" for diagnostics.
     const pp = await getUploadPassport(di(), iu(), u1().cookie, u1().token, ".");
-    expect(
-      pp.password,
-      "upload passport must be granted to the owner"
-    ).toBeTruthy();
+    expect(pp.password, "upload passport must be granted to the owner").toBeTruthy();
     const fixtureContent = fs.readFileSync(FIXTURE);
     const upInit = await uploadFileChunked({
       addr: pp.addr,
@@ -182,10 +180,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
       { timeout: 15000, msg: "test.mjs visible after chunked upload" }
     );
     const f = await listFiles(di(), iu(), u1().cookie, u1().token, ".");
-    expect(
-      names(f),
-      "test.mjs should be present in the instance cwd"
-    ).toContain("test.mjs");
+    expect(names(f), "test.mjs should be present in the instance cwd").toContain("test.mjs");
     // Verify the file content is correct (not empty/corrupted).
     const readBack = await readFileText(di(), iu(), u1().cookie, u1().token, "test.mjs");
     expect(
@@ -204,10 +199,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
       token: u1().token,
       query: { daemonId: di(), uuid: iu() }
     });
-    expect(
-      open.httpStatus,
-      `open: ${JSON.stringify(open.raw).slice(0, 200)}`
-    ).toBe(200);
+    expect(open.httpStatus, `open: ${JSON.stringify(open.raw).slice(0, 200)}`).toBe(200);
     await waitFor(async () => (await getStatus()) === RUNNING, {
       timeout: 25000,
       interval: 500,
@@ -268,9 +260,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
 
     // Fire all 4 downloads concurrently.
     const t0 = Date.now();
-    const res = await Promise.all(
-      dps.map((dp) => downloadFromDaemon(dp, "big_concurrent.bin"))
-    );
+    const res = await Promise.all(dps.map((dp) => downloadFromDaemon(dp, "big_concurrent.bin")));
     const dt = Date.now() - t0;
 
     // Assert all 4 are byte-identical to the uploaded buffer.
@@ -362,10 +352,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
 
     expect(dlRes.httpStatus, "concurrent download must be 200").toBe(200);
     expect(dlRes.data.length, "concurrent download length").toBe(bigBuf.length);
-    expect(
-      dlRes.data.equals(bigBuf),
-      "concurrent download must be byte-identical"
-    ).toBe(true);
+    expect(dlRes.data.equals(bigBuf), "concurrent download must be byte-identical").toBe(true);
 
     // Verify the upload appears.
     await waitFor(
@@ -550,13 +537,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
   // ---- D. PENTEST: token hardening (u1 owns; assert REJECTION) ----
 
   it("pentest: download token is single-use (replay rejected)", async () => {
-    const pp = await getDownloadPassport(
-      di(),
-      iu(),
-      u1().cookie,
-      u1().token,
-      "big_concurrent.bin"
-    );
+    const pp = await getDownloadPassport(di(), iu(), u1().cookie, u1().token, "big_concurrent.bin");
     // First download: 200 (nonce consumed).
     const d1 = await downloadFromDaemon(pp, "big_concurrent.bin");
     expect(d1.httpStatus, "first download must succeed").toBe(200);
@@ -601,10 +582,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
     // Second concurrent connection with the SAME token -> claimed -> rejected.
     const b = createStream(addr, prefix, T);
     const ok2 = await b.ready;
-    expect(
-      ok2,
-      "2nd stream conn with same token must be rejected (connection-level)"
-    ).toBe(false);
+    expect(ok2, "2nd stream conn with same token must be rejected (connection-level)").toBe(false);
 
     a.disconnect();
     b.disconnect();
@@ -613,29 +591,22 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
   it("pentest: forged/garbage token rejected on all proxy routes", async () => {
     // Download with garbage token -> 403 (verifyProxyToken fails: bad payload).
     const dlRes = await downloadFromDaemon(
-      { password: "garbage.aa", addr: "127.0.0.1:23333", remoteMappings: [] },
+      { password: "garbage.aa", addr: panelAddr, remoteMappings: [] },
       "x"
     );
     expect(dlRes.httpStatus, "garbage download token must be 403").toBe(403);
 
     // Upload-new init with garbage token -> 403 (raw axios for the panel route).
-    const upRes = await axios.post(
-      `${panelBase}/upload-new/garbage.aa`,
-      null,
-      {
-        params: { filename: "x", size: 0, unzip: 0, overwrite: "false" },
-        validateStatus: () => true,
-        timeout: 30000
-      }
-    );
+    const upRes = await axios.post(`${panelBase}/upload-new/garbage.aa`, null, {
+      params: { filename: "x", size: 0, unzip: 0, overwrite: "false" },
+      validateStatus: () => true,
+      timeout: 30000
+    });
     expect(upRes.status, "garbage upload-new token must be 403").toBe(403);
 
     // Stream/auth with garbage token -> ready false (bridge rejects).
-    const s = createStream("127.0.0.1:23333", "", "garbage.aa");
-    expect(
-      await s.ready,
-      "garbage stream token must be rejected (ready=false)"
-    ).toBe(false);
+    const s = createStream(panelAddr, "", "garbage.aa");
+    expect(await s.ready, "garbage stream token must be rejected (ready=false)").toBe(false);
     s.disconnect();
   });
 
@@ -653,10 +624,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
       "big_concurrent.bin"
     );
     const upRes = await uploadToDaemon(dlPp, repPath, "mmm.bin", { unzip: false });
-    expect(
-      upRes.httpStatus,
-      "download token on upload route must be 403 (op mismatch)"
-    ).toBe(403);
+    expect(upRes.httpStatus, "download token on upload route must be 403 (op mismatch)").toBe(403);
 
     // Stream token used on the DOWNLOAD route -> 403
     // (op=stream but expectedOp=download -> verifyProxyToken returns null).
@@ -674,10 +642,7 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
       { password: stTok, addr: scAddr, remoteMappings: [] },
       "x"
     );
-    expect(
-      dlRes.httpStatus,
-      "stream token on download route must be 403 (op mismatch)"
-    ).toBe(403);
+    expect(dlRes.httpStatus, "stream token on download route must be 403 (op mismatch)").toBe(403);
   });
 
   // ---- E. Rollback + cleanup ----
@@ -689,17 +654,9 @@ describe("proxy_advanced: panel unified data-gateway PROXY mode (pentest+functio
       `setDataPlane(direct): ${JSON.stringify(setRes.raw).slice(0, 200)}`
     ).toBe(200);
     await sleep(300);
-    expect(await getDataPlane(), "dataPlane mode must be back to direct").toBe(
-      "direct"
-    );
+    expect(await getDataPlane(), "dataPlane mode must be back to direct").toBe("direct");
     const pp = await getUploadPassport(di(), iu(), u1().cookie, u1().token, ".");
-    expect(
-      isDaemonAddr(pp.addr),
-      "addr returns to daemon after rollback"
-    ).toBe(true);
-    expect(
-      isPanelAddr(pp.addr),
-      "addr must NOT be panel after rollback"
-    ).toBe(false);
+    expect(isDaemonAddr(pp.addr), "addr returns to daemon after rollback").toBe(true);
+    expect(isPanelAddr(pp.addr), "addr must NOT be panel after rollback").toBe(false);
   });
 });

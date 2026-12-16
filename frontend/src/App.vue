@@ -28,9 +28,26 @@ const isFullPageLogin = computed(
   () => route.path === "/login" && loginLayout.value === "page"
 );
 
-// Only display breadcrumbs on nested child routes (e.g. terminal/files/mods, node/image, users/resources).
+const INSTANCE_WORKSPACE_PATHS = new Set([
+  "/instances/terminal",
+  "/instances/terminal/files",
+  "/instances/schedule",
+  "/instances/terminal/serverConfig",
+  "/instances/terminal/serverConfig/fileEdit",
+  "/instances/terminal/mods"
+]);
+
+// Only display breadcrumbs on nested child routes (e.g. node/image, users/resources);
+// instance workspace routes render their own integrated workspace header & tab bar.
 const showBreadcrumbs = computed(() => {
   if (isFullPageLogin.value) return false;
+  if (
+    !containerState.isDesignMode &&
+    INSTANCE_WORKSPACE_PATHS.has(route.path) &&
+    Boolean(route.query.instanceId && route.query.daemonId)
+  ) {
+    return false;
+  }
   const crumbs = route.meta?.breadcrumbs;
   return Array.isArray(crumbs) && crumbs.length > 0;
 });

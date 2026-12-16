@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { t } from "@/lang/i18n";
+import { useInstancePermission } from "@/hooks/useInstancePermission";
+import { getFirstAllowedInstancePath } from "@/tools/instancePermission";
 import { onMounted } from "vue";
 import type { LayoutCard } from "@/types";
 import { userInfoApi } from "@/services/apis/index";
@@ -12,6 +14,7 @@ defineProps<{
 }>();
 
 const router = useRouter();
+const { getPermissions } = useInstancePermission();
 
 const { execute, state } = userInfoApi();
 
@@ -61,7 +64,7 @@ const getInstanceList = async () => {
 
 const operate = (daemonId: string, instanceId: string) => {
   router.push({
-    path: "/instances/terminal",
+    path: getFirstAllowedInstancePath(getPermissions(daemonId, instanceId)),
     query: {
       daemonId,
       instanceId
@@ -87,7 +90,12 @@ onMounted(() => {
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'operate'">
             <a-button
-              :disabled="record.status === INSTANCE_STATUS_CODE.BUSY"
+              :disabled="
+                record.status === INSTANCE_STATUS_CODE.BUSY ||
+                  !getPermissions(record.daemonId, record.instanceUuid).some((permission) =>
+                    ['terminal', 'files', 'config', 'schedule', 'mods'].includes(permission)
+                  )
+              "
               @click="operate(record.daemonId, record.instanceUuid)"
             >
               {{ t("TXT_CODE_aa43b248") }}

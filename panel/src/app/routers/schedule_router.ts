@@ -1,13 +1,13 @@
 import Router from "@koa/router";
 import { FILENAME_BLACKLIST } from "../const";
-import { ROLE } from "../entity/user";
+import { InstancePermission, ROLE } from "../entity/user";
 import { $t } from "../i18n";
 import permission from "../middleware/permission";
 import validator from "../middleware/validator";
 import { getInstanceNameSafely } from "../service/instance_name_service";
 import { getOperationLoggerOperator, operationLogger } from "../service/operation_logger";
 import { getUserUuid } from "../service/passport_service";
-import { isHaveInstanceByUuid } from "../service/permission_service";
+import { hasInstancePermissionByUuid, isHaveInstanceByUuid } from "../service/permission_service";
 import RemoteRequest from "../service/remote_command";
 import RemoteServiceSubsystem from "../service/remote_service";
 const router = new Router({ prefix: "/protected_schedule" });
@@ -17,12 +17,17 @@ router.use(async (ctx, next) => {
   const instanceUuid = String(ctx.query.uuid);
   const daemonId = String(ctx.query.daemonId);
   const userUuid = getUserUuid(ctx);
-  if (isHaveInstanceByUuid(userUuid, daemonId, instanceUuid)) {
-    await next();
-  } else {
+  if (!isHaveInstanceByUuid(userUuid, daemonId, instanceUuid)) {
     ctx.status = 403;
     ctx.body = $t("TXT_CODE_permission.forbiddenInstance");
+    return;
   }
+  if (!hasInstancePermissionByUuid(userUuid, daemonId, instanceUuid, "schedule")) {
+    ctx.status = 403;
+    ctx.body = $t("TXT_CODE_permission.forbiddenInstanceAction");
+    return;
+  }
+  await next();
 });
 
 // [Low-level Permission]
@@ -65,9 +70,36 @@ router.post(
 
       // Scheduled task name needs file name format check
       const name = String(task.name);
+      const userUuid = getUserUuid(ctx);
       FILENAME_BLACKLIST.forEach((ch) => {
         if (name.includes(ch)) throw new Error($t("TXT_CODE_router.schedule.invalidName"));
       });
+
+      const actionPermissions: Record<string, InstancePermission | undefined> = {
+        delay: undefined,
+        command: "terminal",
+        stop: "stop",
+        start: "start",
+        restart: "restart",
+        kill: "kill"
+      };
+      for (const action of task.actions as Array<{ type?: unknown }>) {
+        const actionType = String(action?.type || "");
+        if (!(actionType in actionPermissions)) {
+          ctx.status = 400;
+          ctx.body = new Error($t("TXT_CODE_router.schedule.invalidName"));
+          return;
+        }
+        const requiredPermission = actionPermissions[actionType];
+        if (
+          requiredPermission &&
+          !hasInstancePermissionByUuid(userUuid, daemonId, instanceUuid, requiredPermission)
+        ) {
+          ctx.status = 403;
+          ctx.body = $t("TXT_CODE_permission.forbiddenInstanceAction");
+          return;
+        }
+      }
 
       operationLogger.log("instance_task_create", {
         ...getOperationLoggerOperator(ctx),

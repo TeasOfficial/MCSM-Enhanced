@@ -82,6 +82,8 @@ export function useTerminal() {
   });
 
   let fitAddonTask: NodeJS.Timer;
+  let resizeObserver: ResizeObserver | undefined;
+  let resizeRafId: number | undefined;
   let removeTouchHandlers: (() => void) | undefined;
   let cachedSize = {
     w: 160,
@@ -270,11 +272,29 @@ export function useTerminal() {
     });
 
     // Auto resize pty win size
-    fitAddon.fit();
-    refreshWindowSize(term.cols - 1, term.rows - 1);
-    fitAddonTask = setInterval(() => {
+    const syncFit = () => {
       fitAddon.fit();
-      refreshWindowSize(term.cols - 1, term.rows - 1);
+      if (term.cols > 1 && term.rows > 1) {
+        refreshWindowSize(term.cols - 1, term.rows - 1);
+      }
+    };
+    syncFit();
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        if (resizeRafId !== undefined) {
+          cancelAnimationFrame(resizeRafId);
+        }
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = undefined;
+          if (terminal.value === term) {
+            syncFit();
+          }
+        });
+      });
+      resizeObserver.observe(element);
+    }
+    fitAddonTask = setInterval(() => {
+      syncFit();
     }, 2000);
 
     let lastCtrlCTime = 0;
@@ -371,6 +391,12 @@ export function useTerminal() {
   onUnmounted(() => {
     clearInterval(fitAddonTask);
     clearInterval(statusQueryTask);
+    if (resizeRafId !== undefined) {
+      cancelAnimationFrame(resizeRafId);
+      resizeRafId = undefined;
+    }
+    resizeObserver?.disconnect();
+    resizeObserver = undefined;
     removeTouchHandlers?.();
     removeTouchHandlers = undefined;
     terminal.value?.dispose();

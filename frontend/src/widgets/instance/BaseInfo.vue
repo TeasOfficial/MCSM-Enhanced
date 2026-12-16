@@ -55,7 +55,7 @@ const copyText = async (val?: string) => {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(val);
     }
-    message.success(t("TXT_CODE_b884b44"));
+    message.success(t("TXT_CODE_b858d78a"));
   } catch {
     // ignore
   }

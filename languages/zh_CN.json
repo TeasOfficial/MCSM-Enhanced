@@ -734,6 +734,10 @@
   "TXT_CODE_510bd294": "仅支持 ZIP 格式，上传后压缩包会自动解压到 “文件目录”",
   "TXT_CODE_5112fcb2": "Forge 服务端",
   "TXT_CODE_511aea70": "权限",
+  "TXT_CODE_INSTANCE_PERMISSION_DESC": "选择该用户可对此实例执行的操作。分配实例后始终允许查看实例状态。",
+  "TXT_CODE_INSTANCE_PERMISSION_FULL": "全部权限",
+  "TXT_CODE_INSTANCE_OPEN_WORKSPACE": "打开工作区",
+  "TXT_CODE_INSTANCE_PERMISSION_VIEW_ONLY": "仅查看",
   "TXT_CODE_51289627": "是否安装完成",
   "TXT_CODE_5143c584": "防止创建带有死亡信息的自定义消息的保护机制",
   "TXT_CODE_514e064a": "面板绑定IP",
@@ -2991,6 +2995,7 @@
   "TXT_CODE_passport_router.registerErr": "不可定义任务名或密钥为空",
   "TXT_CODE_permission.apiError": "密钥不正确",
   "TXT_CODE_permission.forbidden": "权限不足",
+  "TXT_CODE_permission.forbiddenInstanceAction": "该用户无权对此实例执行此操作。",
   "TXT_CODE_permission.forbiddenInstance": "[Forbidden] [中间件] 参数不正确或非法访问实例",
   "TXT_CODE_permission.forbiddenTokenError": "令牌(Token)验证失败，拒绝访问",
   "TXT_CODE_permission.tooFast": "请求速度过快，请稍后再进行操作",
@@ -3340,5 +3345,12 @@
   "TXT_CODE_ag.searchInstancesPlaceholder": "搜索实例名或标签…",
   "TXT_CODE_ag.viewGrid": "卡片视图",
   "TXT_CODE_ag.viewList": "列表视图",
-  "TXT_CODE_ag.switchNode": "切换节点"
+  "TXT_CODE_ag.switchNode": "切换节点",
+  "TXT_CODE_USER_NO_ASSIGNED_INSTANCES": "暂未分配任何实例",
+  "TXT_CODE_NO_SCHEDULES": "暂无计划任务",
+  "TXT_CODE_ag.fullscreen": "全屏终端",
+  "TXT_CODE_ag.exitFullscreen": "退出全屏",
+  "TXT_CODE_ag.connected": "已连接",
+  "TXT_CODE_ag.connecting": "连接中",
+  "TXT_CODE_ag.disconnected": "已断开"
 }

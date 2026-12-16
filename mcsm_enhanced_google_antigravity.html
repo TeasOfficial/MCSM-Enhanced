@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCSM-Enhanced · Google Antigravity 风格样张</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --font-sans: "Google Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "Roboto Mono", "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+    }
+    html, body { height: 100%; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; }
+    button, input { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+
+    .ag {
+      --bg: #ffffff;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-solid: #ffffff;
+      --surface-soft: rgba(241, 244, 249, 0.86);
+      --border: rgba(15, 23, 42, 0.08);
+      --border-hover: rgba(15, 23, 42, 0.22);
+      --text: #111318;
+      --text-2: #525866;
+      --text-3: #8c93a3;
+      --pill-bg: #111318;
+      --pill-txt: #ffffff;
+      --blue: #2563eb;
+      --ok: #10b981;
+      --warn: #d97706;
+      --danger: #ef4444;
+      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-lift: 0 18px 40px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04);
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .ag.dark {
+      --bg: #0b0c10;
+      --surface: rgba(18, 20, 27, 0.78);
+      --surface-solid: #14161e;
+      --surface-soft: rgba(28, 31, 42, 0.85);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hover: rgba(255, 255, 255, 0.26);
+      --text: #f3f5f8;
+      --text-2: #9ca3b5;
+      --text-3: #646b7d;
+      --pill-bg: #f3f5f8;
+      --pill-txt: #0b0c10;
+      --blue: #60a5fa;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.28);
+      --shadow-lift: 0 20px 44px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Weightless Ambient Particle Field */
+    #gravityCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ===== FLOATING TOP BAR ===== */
+    .ag-header {
+      position: relative;
+      z-index: 20;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 32px;
+      background: linear-gradient(to bottom, var(--bg) 55%, transparent);
+    }
+    .ag-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .ag-logo {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+    }
+    .ag-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+    }
+    .ag-nav-btn {
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: all 0.16s;
+    }
+    .ag-nav-btn:hover { color: var(--text); }
+    .ag-nav-btn.active { background: var(--pill-bg); color: var(--pill-txt); font-weight: 600; }
+
+    .ag-right { display: flex; align-items: center; gap: 8px; }
+    .ag-ghost-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      transition: all 0.15s;
+    }
+    .ag-ghost-pill:hover { border-color: var(--border-hover); color: var(--text); }
+    .ag-cta-pill {
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--pill-bg);
+      color: var(--pill-txt);
+      transition: transform 0.16s, opacity 0.16s;
+    }
+    .ag-cta-pill:hover { transform: translateY(-1px); opacity: 0.9; }
+
+    /* ===== MAIN SCROLL WORKSPACE ===== */
+    .ag-scroll {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 32px 56px;
+    }
+    .ag-wrap { max-width: 1220px; margin: 0 auto; }
+
+    /* Hero Editorial Header */
+    .ag-hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .ag-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin-bottom: 8px;
+    }
+    .ag-hero h1 {
+      font-size: 36px;
+      font-weight: 550;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+    .ag-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ag-t-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+    .ag-t-pill strong { font-family: var(--font-mono); font-size: 13.5px; color: var(--text); font-weight: 650; }
+
+    /* Weightless Search & Filter Capsule */
+    .ag-control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .ag-search {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      min-width: 280px;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .ag-search:focus-within { border-color: var(--border-hover); box-shadow: var(--shadow-lift); }
+    .ag-search input { flex: 1; background: transparent; border: none; outline: none; font-size: 13.5px; }
+
+    .ag-filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ag-filter-pill {
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      transition: all 0.15s;
+    }
+    .ag-filter-pill:hover { border-color: var(--border-hover); color: var(--text); }
+    .ag-filter-pill.active { background: var(--pill-bg); color: var(--pill-txt); border-color: var(--pill-bg); font-weight: 600; }
+
+    /* ===== WEIGHTLESS FLOATING CARDS ===== */
+    .ag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .ag-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 22px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      cursor: pointer;
+    }
+    .ag-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lift);
+      border-color: var(--border-hover);
+    }
+    .ag-card.warn-card { border-color: rgba(245, 158, 11, 0.45); }
+
+    .ag-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ag-card-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+    }
+    .ag-card-meta {
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 4px;
+      font-family: var(--font-mono);
+    }
+    .ag-status-dot-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+    .dot.run { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.stop { background: var(--text-3); }
+
+    /* Clean Borderless Metrics Row */
+    .ag-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+      align-items: end;
+    }
+    .ag-m-k { font-size: 11px; color: var(--text-3); margin-bottom: 4px; }
+    .ag-m-v { font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; }
+    .ag-m-v.warn { color: var(--warn); }
+    .ag-track { height: 4px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 7px; }
+    .ag-fill { height: 100%; border-radius: 999px; background: var(--text); transition: width 0.25s; }
+    .ag-fill.warn { background: var(--warn); }
+
+    .ag-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+    .ag-launch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      transition: all 0.16s;
+    }
+    .ag-card:hover .ag-launch { background: var(--pill-bg); color: var(--pill-txt); }
+    .ag-mini-acts { display: flex; gap: 4px; }
+    .ag-circle-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: var(--text-3);
+      background: transparent;
+      transition: all 0.14s;
+    }
+    .ag-circle-btn:hover { background: var(--surface-soft); color: var(--text); }
+    .ag-circle-btn.danger:hover { color: var(--danger); }
+
+    /* ===== ANTIGRAVITY SIDE-PANEL INSPECTOR ===== */
+    .ag-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 11, 16, 0.28);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: flex-end;
+      z-index: 100;
+      padding: 12px;
+    }
+    .ag-mask.open { display: flex; }
+    .ag-panel {
+      width: 500px;
+      max-width: 100%;
+      height: 100%;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .ag-term {
+      flex: 1;
+      background: #0d0f14;
+      color: #d4d8e2;
+      border-radius: 16px;
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-y: auto;
+    }
+    .ag-cmd {
+      display: flex;
+      gap: 8px;
+      padding: 6px 6px 6px 14px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+    .ag-cmd input { flex: 1; background: transparent; border: none; outline: none; font-family: var(--font-mono); font-size: 12.5px; }
+
+    .spark { display: block; overflow: visible; }
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: #111318;
+      color: #f3f5f8;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.18s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 1040px) {
+      .ag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ag-nav { display: none; }
+    }
+    @media (max-width: 700px) {
+      .ag-grid { grid-template-columns: 1fr; }
+      .ag-header, .ag-scroll { padding-left: 16px; padding-right: 16px; }
+      .ag-hero h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ag" id="agRoot">
+    <canvas id="gravityCanvas"></canvas>
+
+    <header class="ag-header">
+      <div class="ag-brand">
+        <span class="ag-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4.5 19.5L11.2 4.8C11.55 4.05 12.45 4.05 12.8 4.8L19.5 19.5" stroke="url(#agG)" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M8.5 14.5C10.5 13 13.5 13 15.5 14.5" stroke="url(#agG)" stroke-width="2.4" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="agG" x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4285F4"/><stop offset="0.5" stop-color="#34A853"/><stop offset="1" stop-color="#FBBC05"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span>MCSManager</span>
+      </div>
+
+      <nav class="ag-nav">
+        <button class="ag-nav-btn active">应用实例</button>
+        <button class="ag-nav-btn" data-toast="数据监控">数据监控</button>
+        <button class="ag-nav-btn" data-toast="应用市场">应用市场</button>
+        <button class="ag-nav-btn" data-toast="节点">节点</button>
+        <button class="ag-nav-btn" data-toast="设置">设置</button>
+      </nav>
+
+      <div class="ag-right">
+        <button class="ag-ghost-pill" id="themeToggle">☀ 浅色</button>
+        <button class="ag-cta-pill" data-toast="新建应用实例">+ 新建应用</button>
+      </div>
+    </header>
+
+    <main class="ag-scroll">
+      <div class="ag-wrap" id="agContent"></div>
+    </main>
+
+    <div class="ag-mask" id="panelMask">
+      <div class="ag-panel" id="panelBox"></div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    const INSTANCES = [
+      { id: "4", name: "CS起源服务器-公共服", cat: "CS:S · Steam", status: "running", cpu: 6, memUsed: 1228, memTotal: 2048, uptime: "5h 28m", spark: [4.2,5.1,5.8,6.4,5.9,6.2,6.0], logs: ["[17:02:11] Map de_dust2 loaded (18/32 players)", "[17:03:45] Tickrate stable 66Hz"] },
+      { id: "5", name: "CS起源服务器-白名单服", cat: "CS:S · Steam", status: "running", cpu: 6, memUsed: 1638, memTotal: 2048, uptime: "3h 7m", spark: [5.0,5.4,6.1,6.8,6.2,5.9,6.0], logs: ["[17:01:02] Whitelist synced (42 entries)"] },
+      { id: "2", name: "CS:S地图下载器", cat: "CS:S · Tools", status: "running", cpu: 0, memUsed: 499, memTotal: 512, uptime: "6h 5m", spark: [0.3,0.4,0.2,0.3,0.2,0.1,0.0], logs: ["[WARN] Heap usage 499M / 512M (97%)", "[17:03:50] Cached 142 bsp.bz2 archives"] },
+      { id: "1", name: "CS:S地图下载HTTP服务", cat: "CS:S · HTTP", status: "running", cpu: 1, memUsed: 71.7, memTotal: 512, uptime: "7h 30m", spark: [0.8,1.1,0.9,1.2,1.0,1.1,1.0], logs: ["[17:04:01] GET /maps/ze_surf_v3.bsp.bz2 200"] },
+      { id: "3", name: "CS:S记录上传服务", cat: "CS:S · Uploader", status: "running", cpu: 0, memUsed: 38.8, memTotal: 2048, uptime: "8h 23m", spark: [0.2,0.2,0.3,0.1,0.2,0.1,0.0], logs: ["[17:00:10] Uploaded 3 replay records"] },
+      { id: "7", name: "LLBot", cat: "Bot · MCSM", status: "running", cpu: 1, memUsed: 110, memTotal: 31436, uptime: "28d 8h", spark: [0.9,1.0,1.2,1.1,0.8,1.0,1.0], logs: ["[17:04:10] Heartbeat OK · uptime 28d 8h"] },
+      { id: "8", name: "Quill QQ机器人", cat: "QQ · Quill", status: "running", cpu: 1, memUsed: 130, memTotal: 1024, uptime: "8h 2m", spark: [1.1,1.0,0.9,1.3,1.2,1.0,1.0], logs: ["[17:03:20] WS session active"] },
+      { id: "9", name: "SC302 反代", cat: "SC302 · Proxy", status: "running", cpu: 1, memUsed: 46.8, memTotal: 1024, uptime: "6h 44m", spark: [0.7,0.8,1.0,1.1,0.9,1.0,1.0], logs: ["[17:04:11] Upstream healthy (12ms)"] },
+      { id: "6", name: "DeepSeek Harness", cat: "DeepSeek · TUI", status: "running", cpu: null, memUsed: null, memTotal: null, uptime: "7h 50m", spark: [], logs: ["[17:02:00] Worker idle"] },
+      { id: "10", name: "MTKV", cat: "Steam · SC302", status: "stopped", cpu: null, memUsed: null, memTotal: null, uptime: null, spark: [], logs: ["[INFO] Process exited"] },
+      { id: "11", name: "dynamic-bot", cat: "Bot · MCSM", status: "stopped", cpu: null, memUsed: null, memTotal: null, uptime: null, spark: [], logs: ["[INFO] Stopped"] }
+    ];
+
+    const state = { dark: false, filter: "all", search: "", panelId: null };
+
+    function fmtMem(u, t) {
+      if (u == null || t == null) return "—";
+      const f = v => v >= 1024 ? (v / 1024).toFixed(1) + "G" : (Number.isInteger(v) ? v : v.toFixed(1)) + "M";
+      return `${f(u)} / ${f(t)}`;
+    }
+    function memPct(i) { return i.memUsed && i.memTotal ? Math.min(100, Math.round(i.memUsed / i.memTotal * 100)) : 0; }
+    function sparkSvg(pts, w, h, color) {
+      if (!pts || pts.length < 2) return "";
+      const min = Math.min(...pts), max = Math.max(...pts), span = max - min || 1;
+      const c = pts.map((p, idx) => `${((idx / (pts.length - 1)) * w).toFixed(1)},${(max === min ? h / 2 : h - 2 - ((p - min) / span) * (h - 4)).toFixed(1)}`).join(" ");
+      return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="color:${color}"><polyline fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${c}"/></svg>`;
+    }
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 1900);
+    }
+
+    function renderPanel() {
+      const mask = document.getElementById("panelMask");
+      const box = document.getElementById("panelBox");
+      const i = INSTANCES.find(x => x.id === state.panelId);
+      if (!i) { mask.classList.remove("open"); return; }
+      mask.classList.add("open");
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div>
+            <div style="font-size:18px;font-weight:650;letter-spacing:-0.02em">${i.name}</div>
+            <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-2);margin-top:4px">${i.cat} · CPU ${i.cpu==null?"—":i.cpu+"%"} · ${fmtMem(i.memUsed,i.memTotal)}</div>
+          </div>
+          <button class="ag-circle-btn" id="closePanel">✕</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          ${i.status==="running"
+            ? `<button class="ag-cta-pill" data-act="restart" data-id="${i.id}">重启实例</button>
+               <button class="ag-ghost-pill" data-act="stop" data-id="${i.id}">停止实例</button>`
+            : `<button class="ag-cta-pill" data-act="start" data-id="${i.id}">启动实例</button>`
+          }
+        </div>
+        <div class="ag-term">
+          <div style="color:#64748b">[Antigravity Console] Unnamed Node · gmod.ltd:24446 (12ms)</div>
+          ${i.logs.map(l => `<div style="${l.includes("WARN")?"color:#fbbf24":""}">${l}</div>`).join("")}
+        </div>
+        <form class="ag-cmd" id="cmdForm">
+          <input id="cmdInput" placeholder="发送终端指令并回车（如 status）…" />
+          <button type="submit" class="ag-cta-pill" style="padding:6px 14px;font-size:12px">发送</button>
+        </form>
+      `;
+      document.getElementById("closePanel").addEventListener("click", () => { state.panelId = null; renderPanel(); });
+      document.getElementById("cmdForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const v = document.getElementById("cmdInput").value.trim();
+        if (!v) return;
+        i.logs.push(`> ${v}`);
+        i.logs.push(`[OK] Executed "${v}"`);
+        renderPanel();
+      });
+    }
+
+    function render() {
+      const root = document.getElementById("agRoot");
+      root.className = `ag ${state.dark ? "dark" : ""}`;
+      document.getElementById("themeToggle").textContent = state.dark ? "☾ 深色" : "☀ 浅色";
+
+      const running = INSTANCES.filter(i => i.status === "running").length;
+      const q = state.search.trim().toLowerCase();
+      const list = INSTANCES.filter(i => {
+        if (state.filter !== "all" && i.status !== state.filter) return false;
+        if (q && !i.name.toLowerCase().includes(q) && !i.cat.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("agContent").innerHTML = `
+        <section class="ag-hero">
+          <div>
+            <div class="ag-eyebrow"><span class="dot run"></span>UNNAMED NODE · GMOD.LTD:24446</div>
+            <h1>应用实例</h1>
+          </div>
+          <div class="ag-telemetry">
+            <div class="ag-t-pill"><span class="dot run"></span>在线 <strong>${running} / ${INSTANCES.length}</strong></div>
+            <div class="ag-t-pill">CPU <strong>2.0%</strong></div>
+            <div class="ag-t-pill">内存 <strong>3.7G / 39.7G</strong></div>
+            <div class="ag-t-pill">延迟 <strong style="color:var(--ok)">12ms</strong> ${sparkSvg([14,12,13,11,12,15,12,11,12], 44, 14, "var(--ok)")}</div>
+          </div>
+        </section>
+
+        <section class="ag-control-bar">
+          <div class="ag-search">
+            <span style="color:var(--text-3)">⌕</span>
+            <input id="searchInput" value="${state.search}" placeholder="搜索实例名或标签…" />
+          </div>
+          <div class="ag-filters">
+            <button class="ag-filter-pill ${state.filter==="all"?"active":""}" data-filter="all">全部 ${INSTANCES.length}</button>
+            <button class="ag-filter-pill ${state.filter==="running"?"active":""}" data-filter="running">运行中 ${running}</button>
+            <button class="ag-filter-pill ${state.filter==="stopped"?"active":""}" data-filter="stopped">已停止 ${INSTANCES.length - running}</button>
+          </div>
+        </section>
+
+        <section class="ag-grid">
+          ${list.map(i => {
+            const pct = memPct(i), high = pct >= 85;
+            return `
+              <article class="ag-card ${high ? "warn-card" : ""}" data-open="${i.id}">
+                <div class="ag-card-top">
+                  <div style="min-width:0">
+                    <div class="ag-card-title">${i.name}</div>
+                    <div class="ag-card-meta">${i.cat}${i.uptime ? " · " + i.uptime : ""}</div>
+                  </div>
+                  <span class="ag-status-dot-wrap" style="${high ? "color:var(--warn)" : ""}">
+                    <span class="dot ${i.status==="running"?(high?"warn":"run"):"stop"}"></span>
+                    ${i.status==="running"?(high?"内存 97%":"运行中"):"已停止"}
+                  </span>
+                </div>
+
+                <div class="ag-metrics">
+                  <div>
+                    <div class="ag-m-k">CPU · <span style="color:var(--text);font-family:var(--font-mono)">${i.cpu==null?"—":i.cpu+"%"}</span></div>
+                    ${i.spark.length>=2 ? sparkSvg(i.spark, 118, 18, "var(--blue)") : `<div class="ag-track"><div class="ag-fill" style="width:0%"></div></div>`}
+                  </div>
+                  <div>
+                    <div class="ag-m-k">内存</div>
+                    <div class="ag-m-v ${high?"warn":""}">${fmtMem(i.memUsed, i.memTotal)}</div>
+                    <div class="ag-track"><div class="ag-fill ${high?"warn":""}" style="width:${pct}%"></div></div>
+                  </div>
+                </div>
+
+                <div class="ag-card-foot">
+                  <span class="ag-launch">打开终端 →</span>
+                  <div class="ag-mini-acts">
+                    ${i.status==="running"
+                      ? `<button class="ag-circle-btn" title="重启" data-act="restart" data-id="${i.id}">↻</button>
+                         <button class="ag-circle-btn danger" title="停止" data-act="stop" data-id="${i.id}">■</button>`
+                      : `<button class="ag-circle-btn" title="启动" data-act="start" data-id="${i.id}">▶</button>`
+                    }
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </section>
+      `;
+
+      const inp = document.getElementById("searchInput");
+      if (inp) {
+        inp.addEventListener("input", e => {
+          const p = e.target.selectionStart;
+          state.search = e.target.value;
+          render();
+          const n = document.getElementById("searchInput");
+          if (n) { n.focus(); n.setSelectionRange(p, p); }
+        });
+      }
+      renderPanel();
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => { state.dark = !state.dark; render(); });
+    document.getElementById("panelMask").addEventListener("click", e => { if (e.target.id === "panelMask") { state.panelId = null; renderPanel(); } });
+    document.getElementById("agRoot").addEventListener("click", e => {
+      const f = e.target.closest("[data-filter]");
+      if (f) { state.filter = f.dataset.filter; render(); return; }
+      const act = e.target.closest("[data-act]");
+      if (act) {
+        e.stopPropagation();
+        const i = INSTANCES.find(x => x.id === act.dataset.id);
+        if (!i) return;
+        const t = act.dataset.act;
+        if (t === "stop") { i.status = "stopped"; i.uptime = null; toast(`已模拟停止「${i.name}」`); }
+        if (t === "start") { i.status = "running"; i.uptime = "0m 05s"; toast(`已模拟启动「${i.name}」`); }
+        if (t === "restart") { i.status = "running"; i.uptime = "0m 02s"; toast(`已模拟重启「${i.name}」`); }
+        render();
+        return;
+      }
+      const open = e.target.closest("[data-open]");
+      if (open) { state.panelId = open.dataset.open; renderPanel(); return; }
+      const t = e.target.closest("[data-toast]");
+      if (t) toast(t.dataset.toast);
+    });
+
+    /* ===== WEIGHTLESS ANTIGRAVITY PARTICLE FIELD ===== */
+    (function initField() {
+      const canvas = document.getElementById("gravityCanvas");
+      const ctx = canvas.getContext("2d");
+      const COLORS = ["#4285F4", "#34A853", "#FBBC05", "#EA4335", "#8B5CF6"];
+      let w = 0, h = 0, raf = 0;
+      const mouse = { x: -999, y: -999 };
+      const dots = Array.from({ length: 48 }, (_, idx) => ({
+        x: Math.random(), y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -0.08 - Math.random() * 0.18,
+        r: 1.4 + Math.random() * 1.8,
+        c: COLORS[idx % COLORS.length]
+      }));
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resize);
+      window.addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+      resize();
+      dots.forEach(d => { d.px = d.x * w; d.py = d.y * h; });
+
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = state.dark ? 0.36 : 0.3;
+        for (const d of dots) {
+          const dx = d.px - mouse.x, dy = d.py - mouse.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 110 && dist > 1) {
+            d.px += (dx / dist) * 1.4;
+            d.py += (dy / dist) * 1.4;
+          }
+          d.px += d.vx;
+          d.py += d.vy;
+          if (d.py < -10) { d.py = h + 10; d.px = Math.random() * w; }
+          if (d.px < -10) d.px = w + 10;
+          if (d.px > w + 10) d.px = -10;
+          ctx.fillStyle = d.c;
+          ctx.beginPath();
+          ctx.arc(d.px, d.py, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        raf = requestAnimationFrame(tick);
+      }
+      cancelAnimationFrame(raf);
+      tick();
+    })();
+
+    render();
+  </script>
+</body>
+</html>

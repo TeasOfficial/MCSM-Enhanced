@@ -137,7 +137,7 @@ const copyDaemonId = async (uuid?: string) => {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(uuid);
     }
-    message.success(t("TXT_CODE_b884b44"));
+    message.success(t("TXT_CODE_b858d78a"));
   } catch {
     reportErrorMsg("Copy failed");
   }

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useSchedule } from "@/hooks/useSchedule";
+import { useInstancePermission } from "@/hooks/useInstancePermission";
 import { t } from "@/lang/i18n";
 import { reportErrorMsg } from "@/tools/validator";
 import type { Schedule, ScheduleAction, ScheduleTaskForm } from "@/types";
+import type { InstancePermission } from "@/types/user";
 import {
   ScheduleActionType,
   ScheduleActionTypeEnum,
@@ -13,7 +15,7 @@ import { MinusCircleOutlined, PlusCircleOutlined } from "@ant-design/icons-vue";
 import { Flex, notification } from "ant-design-vue";
 import dayjs from "dayjs";
 import _ from "lodash";
-import { h, reactive, ref } from "vue";
+import { computed, h, reactive, ref } from "vue";
 
 const props = defineProps<{
   daemonId: string;
@@ -21,6 +23,7 @@ const props = defineProps<{
 }>();
 const isLoading = ref(false);
 const editMode = ref(false);
+const { hasPermission: hasInstancePermission } = useInstancePermission();
 const {
   createTaskTypeInterval,
   createTaskTypeCycle,
@@ -54,6 +57,9 @@ const openDialog = (task?: Schedule) => {
   editMode.value = !!task;
 
   if (editMode.value) parseTime[newTask.type](newTask.time);
+  else {
+    newTask.actions = [{ type: firstAllowedActionType(), payload: "" }];
+  }
 
   open.value = true;
 };
@@ -85,6 +91,25 @@ const defaultTask: ScheduleTaskForm = {
 };
 
 let newTask = reactive<ScheduleTaskForm>(_.cloneDeep(defaultTask));
+
+const availableScheduleActions = computed(() => {
+  const permissionByAction: Partial<Record<ScheduleActionTypeEnum, InstancePermission>> = {
+    [ScheduleActionTypeEnum.Command]: "terminal",
+    [ScheduleActionTypeEnum.Stop]: "stop",
+    [ScheduleActionTypeEnum.Start]: "start",
+    [ScheduleActionTypeEnum.Restart]: "restart",
+    [ScheduleActionTypeEnum.Kill]: "kill"
+  };
+  return Object.entries(ScheduleActionType)
+    .filter(([type]) => {
+      const permission = permissionByAction[type as ScheduleActionTypeEnum];
+      return !permission || hasInstancePermission(permission, props.daemonId, props.instanceId);
+    })
+    .map(([type, label]) => ({ type, label }));
+});
+
+const firstAllowedActionType = () =>
+  availableScheduleActions.value[0]?.type || ScheduleActionTypeEnum.Delay;
 
 const create = {
   [ScheduleCreateType.INTERVAL]: (newTask: ScheduleTaskForm) => createTaskTypeInterval(newTask),
@@ -122,7 +147,10 @@ const submit = async () => {
 };
 
 const addEmptyAction = () => {
-  newTask.actions[newTask.actions.length] = _.clone(defaultAction);
+  newTask.actions[newTask.actions.length] = {
+    type: firstAllowedActionType(),
+    payload: ""
+  };
 };
 
 const delAction = (index: number) => {
@@ -268,8 +296,12 @@ defineExpose({
                 :dropdown-match-select-width="false"
                 @change="action.payload = ''"
               >
-                <a-select-option v-for="(type, i) in ScheduleActionType" :key="i" :value="i">
-                  {{ type }}
+                <a-select-option
+                  v-for="actionOption in availableScheduleActions"
+                  :key="actionOption.type"
+                  :value="actionOption.type"
+                >
+                  {{ actionOption.label }}
                 </a-select-option>
               </a-select>
             </a-col>

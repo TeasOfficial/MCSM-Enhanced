@@ -328,6 +328,173 @@ describe("user: unauthorized access — u2 cannot read/operate u1's instance (40
   });
 });
 
+describe("user: per-instance operation permissions are enforced", () => {
+  it("allows only the assigned operations and restores full access afterwards", async () => {
+    const assignment = {
+      daemonId: di(),
+      instanceUuid: iu(),
+      permissions: ["files"]
+    };
+
+    const update = await requestPanel({
+      method: "PUT",
+      path: "/auth",
+      key: world.key,
+      body: {
+        uuid: world.u1.uuid,
+        config: { instances: [assignment] }
+      }
+    });
+    expect(update.httpStatus, `set permissions: ${JSON.stringify(update.raw).slice(0, 200)}`).toBe(
+      200
+    );
+
+    const files = await requestPanel({
+      method: "GET",
+      path: "/files/list",
+      cookie: world.u1.cookie,
+      token: world.u1.token,
+      query: { daemonId: di(), uuid: iu(), target: ".", page: 0, page_size: 10 }
+    });
+    expect(files.httpStatus, "granted file permission must allow file listing").toBe(200);
+
+    const start = await requestPanel({
+      method: "GET",
+      path: "/protected_instance/open",
+      cookie: world.u1.cookie,
+      token: world.u1.token,
+      query: { daemonId: di(), uuid: iu() }
+    });
+    expect(start.httpStatus, "missing start permission must reject instance start").toBe(403);
+
+    const schedule = await requestPanel({
+      method: "GET",
+      path: "/protected_schedule",
+      cookie: world.u1.cookie,
+      token: world.u1.token,
+      query: { daemonId: di(), uuid: iu() }
+    });
+    expect(schedule.httpStatus, "missing schedule permission must reject schedule access").toBe(
+      403
+    );
+
+    const scheduleOnly = await requestPanel({
+      method: "PUT",
+      path: "/auth",
+      key: world.key,
+      body: {
+        uuid: world.u1.uuid,
+        config: {
+          instances: [
+            {
+              daemonId: di(),
+              instanceUuid: iu(),
+              permissions: ["schedule"]
+            }
+          ]
+        }
+      }
+    });
+    expect(scheduleOnly.httpStatus, "set schedule-only permissions").toBe(200);
+
+    const scheduleList = await requestPanel({
+      method: "GET",
+      path: "/protected_schedule",
+      cookie: world.u1.cookie,
+      token: world.u1.token,
+      query: { daemonId: di(), uuid: iu() }
+    });
+    expect(scheduleList.httpStatus, "schedule permission must allow schedule listing").toBe(200);
+
+    const scheduledStart = await requestPanel({
+      method: "POST",
+      path: "/protected_schedule",
+      cookie: world.u1.cookie,
+      token: world.u1.token,
+      query: { daemonId: di(), uuid: iu() },
+      body: {
+        name: "blocked-start",
+        count: 1,
+        time: "0 0 0 * * 1",
+        type: 2,
+        actions: [{ type: "start", payload: "" }]
+      }
+    });
+    expect(
+      scheduledStart.httpStatus,
+      "schedule actions must not bypass the missing start permission"
+    ).toBe(403);
+
+    const configOnly = await requestPanel({
+      method: "PUT",
+      path: "/auth",
+      key: world.key,
+      body: {
+        uuid: world.u1.uuid,
+        config: {
+          instances: [
+            {
+              daemonId: di(),
+              instanceUuid: iu(),
+              permissions: ["config"]
+            }
+          ]
+        }
+      }
+    });
+    expect(configOnly.httpStatus, "set config-only permissions").toBe(200);
+
+    const autoStart = await requestPanel({
+      method: "PUT",
+      path: "/protected_instance/instance_update",
+      cookie: world.u1.cookie,
+      token: world.u1.token,
+      query: { daemonId: di(), uuid: iu() },
+      body: {
+        eventTask: {
+          autoStart: true,
+          autoRestart: false,
+          autoRestartMaxTimes: 0
+        }
+      }
+    });
+    expect(
+      autoStart.httpStatus,
+      "config permission must not bypass the missing start permission"
+    ).toBe(403);
+
+    const restore = await requestPanel({
+      method: "PUT",
+      path: "/auth",
+      key: world.key,
+      body: {
+        uuid: world.u1.uuid,
+        config: {
+          instances: [
+            {
+              daemonId: di(),
+              instanceUuid: iu(),
+              permissions: [
+                "start",
+                "stop",
+                "restart",
+                "kill",
+                "update",
+                "terminal",
+                "files",
+                "config",
+                "schedule",
+                "mods"
+              ]
+            }
+          ]
+        }
+      }
+    });
+    expect(restore.httpStatus, "restore full permissions").toBe(200);
+  });
+});
+
 describe("user: normal user cannot self quick_install (per-instance gate on uuid='-')", () => {
   it("u1 POST /protected_instance/asynchronous?uuid=-&task_name=quick_install -> 403", async () => {
     // The per-instance `router.use` gate runs isHaveInstanceByUuid(user,

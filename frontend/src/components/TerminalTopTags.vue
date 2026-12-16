@@ -28,10 +28,16 @@ interface PerfPillItem {
   onClick?: () => void;
 }
 
-const props = defineProps<{
-  info?: TerminalRuntimeInfo | null;
-  isStopped: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    info?: TerminalRuntimeInfo | null;
+    isStopped: boolean;
+    variant?: "default" | "chrome";
+  }>(),
+  {
+    variant: "default"
+  }
+);
 
 const useByteUnit = useLocalStorage("useByteUnit", true);
 const prettyBytesConfig: PrettyOptions = {
@@ -144,7 +150,11 @@ const cards = computed<PerfPillItem[]>(() => {
 </script>
 
 <template>
-  <div v-if="cards.length > 0" class="ag-telemetry-strip">
+  <div
+    v-if="cards.length > 0"
+    class="ag-telemetry-strip"
+    :class="{ 'is-chrome': variant === 'chrome' }"
+  >
     <span
       v-for="card in cards"
       :key="card.key"
@@ -165,6 +175,43 @@ const cards = computed<PerfPillItem[]>(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+
+  &.is-chrome {
+    flex-wrap: nowrap;
+    gap: 6px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ag-telemetry-pill {
+      flex-shrink: 0;
+      padding: 3px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: none;
+      font-size: 11.5px;
+
+      &.is-clickable:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.18);
+      }
+    }
+
+    .ag-telemetry-label {
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    .ag-telemetry-val {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 11.5px;
+    }
+  }
 }
 
 .ag-telemetry-pill {

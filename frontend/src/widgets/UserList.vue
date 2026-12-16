@@ -86,7 +86,7 @@ const userInitials = (name: string) => (name?.trim().slice(0, 2) || "U").toUpper
 const copyUuid = async (uuid: string) => {
   try {
     await navigator.clipboard.writeText(uuid);
-    message.success(t("TXT_CODE_b814e2e6"));
+    message.success(t("TXT_CODE_b858d78a"));
   } catch {
     // clipboard unavailable
   }

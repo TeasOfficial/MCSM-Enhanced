@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AgPopover from "@/components/AgPopover.vue";
+import InstancePermissionEditor from "@/components/InstancePermissionEditor.vue";
 import { router } from "@/config/router";
 import { t } from "@/lang/i18n";
 import {
@@ -16,7 +17,12 @@ import {
 import { reportErrorMsg } from "@/tools/validator";
 import type { NodeStatus } from "@/types";
 import { INSTANCE_STATUS } from "@/types/const";
-import type { UserInstance } from "@/types/user";
+import {
+  INSTANCE_PERMISSION_ALL,
+  normalizeInstancePermissions,
+  type InstancePermission,
+  type UserInstance
+} from "@/types/user";
 import { SearchOutlined } from "@ant-design/icons-vue";
 import { message } from "ant-design-vue";
 import { throttle } from "lodash";
@@ -32,6 +38,8 @@ const selectedItems = ref<UserInstance[]>([]);
 const isSaving = ref(false);
 const nonDockerWarningActive = ref(false);
 const nonDockerWarningConfirmed = ref(false);
+const permissionEditorOpen = ref(false);
+const editingInstance = ref<UserInstance>();
 
 const operationForm = ref({
   instanceName: "",
@@ -83,16 +91,64 @@ const formatStatus = (status: number | string | undefined) => {
 const isRunningStatus = (status: number | string | undefined) => Number(status) === 3;
 
 const isSelected = (item: UserInstance) =>
-  selectedItems.value.some((i) => i.instanceUuid === item.instanceUuid);
+  selectedItems.value.some(
+    (i) => i.instanceUuid === item.instanceUuid && i.daemonId === item.daemonId
+  );
 
 const toggleItem = (item: UserInstance) => {
   nonDockerWarningActive.value = false;
   nonDockerWarningConfirmed.value = false;
   if (isSelected(item)) {
-    selectedItems.value = selectedItems.value.filter((i) => i.instanceUuid !== item.instanceUuid);
+    selectedItems.value = selectedItems.value.filter(
+      (i) => !(i.instanceUuid === item.instanceUuid && i.daemonId === item.daemonId)
+    );
   } else {
-    selectedItems.value.push(item);
+    selectedItems.value.push({
+      ...item,
+      permissions:
+        item.permissions == null
+          ? [...INSTANCE_PERMISSION_ALL]
+          : normalizeInstancePermissions(item.permissions)
+    });
   }
+};
+
+const permissionSummary = (item?: UserInstance) => {
+  const permissions = normalizeInstancePermissions(item?.permissions);
+  if (permissions.length === INSTANCE_PERMISSION_ALL.length) {
+    return t("TXT_CODE_INSTANCE_PERMISSION_FULL");
+  }
+  if (permissions.length === 0) {
+    return t("TXT_CODE_INSTANCE_PERMISSION_VIEW_ONLY");
+  }
+  return `${permissions.length} / ${INSTANCE_PERMISSION_ALL.length}`;
+};
+
+const openPermissionEditor = (item: UserInstance) => {
+  if (!isSelected(item)) toggleItem(item);
+  editingInstance.value =
+    selectedItems.value.find(
+      (selected) =>
+        selected.daemonId === item.daemonId && selected.instanceUuid === item.instanceUuid
+    ) || item;
+  permissionEditorOpen.value = true;
+};
+
+const saveInstancePermissions = (permissions: InstancePermission[]) => {
+  if (!editingInstance.value) return;
+  const target = editingInstance.value;
+  selectedItems.value = selectedItems.value.map((item) =>
+    item.daemonId === target.daemonId && item.instanceUuid === target.instanceUuid
+      ? { ...item, permissions: [...permissions] }
+      : item
+  );
+};
+
+const setSelectedPermissions = (permissions: InstancePermission[]) => {
+  selectedItems.value = selectedItems.value.map((item) => ({
+    ...item,
+    permissions: [...permissions]
+  }));
 };
 
 const clearAll = () => {
@@ -124,7 +180,10 @@ const initUserAssigned = async () => {
       })
     ).value;
     if (rawUserInfo?.instances) {
-      selectedItems.value = [...rawUserInfo.instances];
+      selectedItems.value = rawUserInfo.instances.map((instance) => ({
+        ...instance,
+        permissions: normalizeInstancePermissions(instance.permissions)
+      }));
     }
   } catch (err: any) {
     reportErrorMsg(err?.message || err);
@@ -373,6 +432,33 @@ onMounted(async () => {
       </div>
     </section>
 
+    <section v-if="selectedItems.length > 0" class="ag-selected-permissions">
+      <div class="ag-selected-permissions-head">
+        <strong>{{ t("TXT_CODE_511aea70") }}</strong>
+        <div class="ag-selected-permission-presets">
+          <a-button size="small" @click="setSelectedPermissions(INSTANCE_PERMISSION_ALL)">
+            {{ t("TXT_CODE_INSTANCE_PERMISSION_FULL") }}
+          </a-button>
+          <a-button size="small" @click="setSelectedPermissions([])">
+            {{ t("TXT_CODE_INSTANCE_PERMISSION_VIEW_ONLY") }}
+          </a-button>
+        </div>
+      </div>
+      <div class="ag-selected-permission-list">
+        <div
+          v-for="item in selectedItems"
+          :key="`${item.daemonId}-${item.instanceUuid}`"
+          class="ag-selected-permission-row"
+        >
+          <span class="ag-selected-permission-name">{{ item.nickname }}</span>
+          <span class="ag-selected-permission-summary">{{ permissionSummary(item) }}</span>
+          <a-button size="small" @click="openPermissionEditor(item)">
+            {{ t("TXT_CODE_16853efe") }}
+          </a-button>
+        </div>
+      </div>
+    </section>
+
     <section class="ag-list-surface" :class="{ 'is-loading': isLoading }">
       <div v-if="instancesList.length === 0" class="ag-empty-state">
         {{ isLoading ? "..." : t("TXT_CODE_7356e569") }}
@@ -386,13 +472,16 @@ onMounted(async () => {
           <span class="ag-col-ops">{{ t("TXT_CODE_fe731dfc") }}</span>
         </div>
 
-        <button
+        <div
           v-for="record in instancesList"
           :key="record.instanceUuid"
-          type="button"
+          role="button"
+          tabindex="0"
           class="ag-list-row"
           :class="{ 'is-selected': isSelected(record) }"
           @click="toggleItem(record)"
+          @keydown.enter="toggleItem(record)"
+          @keydown.space.prevent="toggleItem(record)"
         >
           <div class="ag-row-lead">
             <span class="ag-check-box" :class="{ checked: isSelected(record) }">
@@ -435,11 +524,19 @@ onMounted(async () => {
           </div>
 
           <div class="ag-col-ops">
+            <span class="ag-permission-summary">{{ permissionSummary(record) }}</span>
+            <button
+              type="button"
+              class="ag-permission-btn"
+              @click.stop="openPermissionEditor(record)"
+            >
+              {{ t("TXT_CODE_16853efe") }}
+            </button>
             <span class="ag-pick-action" :class="{ 'is-picked': isSelected(record) }">
               {{ isSelected(record) ? t("TXT_CODE_65fcbd09") : t("TXT_CODE_7b2c5414") }}
             </span>
           </div>
-        </button>
+        </div>
       </template>
     </section>
 
@@ -452,6 +549,13 @@ onMounted(async () => {
         @change="initInstancesData"
       />
     </div>
+
+    <InstancePermissionEditor
+      v-model:open="permissionEditorOpen"
+      :permissions="editingInstance?.permissions"
+      :title="editingInstance?.nickname"
+      @save="saveInstancePermissions"
+    />
   </main>
 </template>
 
@@ -603,6 +707,60 @@ onMounted(async () => {
   flex: 1 1 360px;
 }
 
+.ag-selected-permissions {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.ag-selected-permissions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ag-selected-permission-presets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ag-selected-permission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ag-selected-permission-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.ag-selected-permission-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ag-selected-permission-summary {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
 .ag-node-trigger {
   display: inline-flex;
   align-items: center;
@@ -668,7 +826,9 @@ onMounted(async () => {
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
 
   &:hover:not(:disabled) {
     background: var(--surface-soft);
@@ -939,7 +1099,33 @@ onMounted(async () => {
 
 .ag-col-ops {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+.ag-permission-summary {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.ag-permission-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+    background: var(--surface-solid);
+  }
 }
 
 .ag-pick-action {

@@ -5,6 +5,7 @@ import IconBtn from "@/components/IconBtn.vue";
 import TerminalCore from "@/components/TerminalCore.vue";
 import TerminalTopTags from "@/components/TerminalTopTags.vue";
 import { useLayoutCardTools } from "@/hooks/useCardTools";
+import { useInstancePermission } from "@/hooks/useInstancePermission";
 import { INSTANCE_TYPE_TRANSLATION, verifyEULA } from "@/hooks/useInstance";
 import { useScreen } from "@/hooks/useScreen";
 import { t } from "@/lang/i18n";
@@ -43,6 +44,7 @@ const props = defineProps<{
 
 const { isPhone } = useScreen();
 const { state, isAdmin } = useAppStateStore();
+const { hasPermission: hasInstancePermission } = useInstancePermission();
 const { getMetaOrRouteValue } = useLayoutCardTools(props.card);
 
 // The `useTerminal` is shared by this component and `TerminalCore`.
@@ -117,7 +119,7 @@ const quickOperations = computed(() =>
       class: "button-color-success",
       click: toOpenInstance,
       props: {},
-      condition: () => isStopped.value
+      condition: () => isStopped.value && hasInstancePermission("start", daemonId, instanceId)
     },
     {
       title: t("TXT_CODE_b1dedda3"),
@@ -138,7 +140,7 @@ const quickOperations = computed(() =>
       props: {
         danger: true
       },
-      condition: () => isRunning.value
+      condition: () => isRunning.value && hasInstancePermission("stop", daemonId, instanceId)
     }
   ])
 );
@@ -161,7 +163,7 @@ const instanceOperations = computed(() =>
           reportErrorMsg(error);
         }
       },
-      condition: () => isRunning.value
+      condition: () => isRunning.value && hasInstancePermission("restart", daemonId, instanceId)
     },
     {
       title: t("TXT_CODE_7b67813a"),
@@ -180,7 +182,7 @@ const instanceOperations = computed(() =>
           reportErrorMsg(error);
         }
       },
-      condition: () => !isStopped.value
+      condition: () => !isStopped.value && hasInstancePermission("kill", daemonId, instanceId)
     },
     {
       title: t("TXT_CODE_40ca4f2"),
@@ -203,7 +205,8 @@ const instanceOperations = computed(() =>
           reportErrorMsg(error);
         }
       },
-      condition: () => isStopped.value && updateCmd.value
+      condition: () =>
+        isStopped.value && updateCmd.value && hasInstancePermission("update", daemonId, instanceId)
     },
     {
       title: t("TXT_CODE_b19ed1dd"),
@@ -224,7 +227,8 @@ const instanceOperations = computed(() =>
       condition: () =>
         isStopped.value &&
         (state.settings.allowUsePreset || isAdmin.value) &&
-        !isGlobalTerminal.value
+        !isGlobalTerminal.value &&
+        hasInstancePermission("update", daemonId, instanceId)
     },
     {
       title: t("TXT_CODE_f77093c8"),
@@ -344,11 +348,17 @@ onUnmounted(() => {
     </div>
 
     <TerminalCore
-      v-if="instanceId && daemonId"
+      v-if="instanceId && daemonId && hasInstancePermission('terminal', daemonId, instanceId)"
       :use-terminal-hook="terminalHook"
       :instance-id="instanceId"
       :daemon-id="daemonId"
       :height="card.height"
+    />
+    <a-alert
+      v-else
+      type="warning"
+      show-icon
+      :message="t('TXT_CODE_permission.forbiddenInstanceAction')"
     />
   </div>
 
@@ -397,11 +407,17 @@ onUnmounted(() => {
         <TerminalTopTags :info="instanceInfo?.info" :is-stopped="isStopped" />
       </div>
       <TerminalCore
-        v-if="instanceId && daemonId"
+        v-if="instanceId && daemonId && hasInstancePermission('terminal', daemonId, instanceId)"
         :use-terminal-hook="terminalHook"
         :instance-id="instanceId"
         :daemon-id="daemonId"
         :height="card.height"
+      />
+      <a-alert
+        v-else
+        type="warning"
+        show-icon
+        :message="t('TXT_CODE_permission.forbiddenInstanceAction')"
       />
     </template>
   </CardPanel>

@@ -3,6 +3,7 @@ import fs from "fs-extra";
 import { t } from "i18next";
 import { toText } from "mcsmanager-common";
 import path from "path";
+import { InstancePermission } from "../entity/user";
 import { MARKET_CACHE_FILE_PATH, SAVE_DIR_PATH } from "../const";
 import RemoteRequest from "../service/remote_command";
 import RemoteServiceSubsystem from "../service/remote_service";
@@ -39,6 +40,7 @@ export interface IAdvancedInstanceInfo {
   processType?: string;
   docker?: Record<string, any>;
   info?: Record<string, any>;
+  permissions?: InstancePermission[];
 }
 
 // Multi-forward operation method
@@ -97,7 +99,8 @@ export async function getInstancesByUuid(
           stopCommand: "",
           processType: "",
           docker: {},
-          info: {}
+          info: {},
+          permissions: iterator.permissions
         });
         continue;
       }
@@ -122,7 +125,8 @@ export async function getInstancesByUuid(
           stopCommand: instancesInfo.config.stopCommand,
           processType: instancesInfo.config.processType,
           docker: instancesInfo.config.docker || {},
-          info: instancesInfo.info || {}
+          info: instancesInfo.info || {},
+          permissions: iterator.permissions
         });
       } catch (error) {
         // ignore error

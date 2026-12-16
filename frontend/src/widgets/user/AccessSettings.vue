@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InstancePermissionEditor from "@/components/InstancePermissionEditor.vue";
 import { router } from "@/config/router";
 import { useLayoutCardTools } from "@/hooks/useCardTools";
 import { t } from "@/lang/i18n";
@@ -6,7 +7,12 @@ import { updateUserInstance, userInfoApiAdvanced } from "@/services/apis";
 import { reportErrorMsg } from "@/tools/validator";
 import type { LayoutCard } from "@/types";
 import { INSTANCE_STATUS } from "@/types/const";
-import type { UserInstance } from "@/types/user";
+import {
+  INSTANCE_PERMISSION_ALL,
+  normalizeInstancePermissions,
+  type InstancePermission,
+  type UserInstance
+} from "@/types/user";
 import { message } from "ant-design-vue";
 import dayjs from "dayjs";
 import { onMounted, ref } from "vue";
@@ -20,6 +26,8 @@ const props = defineProps<{
 const route = useRoute();
 const dataSource = ref<UserInstance[]>([]);
 const isLoading = ref(false);
+const permissionEditorOpen = ref(false);
+const editingInstance = ref<UserInstance>();
 const { getMetaOrRouteValue } = useLayoutCardTools(props.card);
 const userUuid = getMetaOrRouteValue("uuid");
 
@@ -68,6 +76,33 @@ const assignApp = () => {
   });
 };
 
+const permissionSummary = (item?: UserInstance) => {
+  const permissions = normalizeInstancePermissions(item?.permissions);
+  if (permissions.length === INSTANCE_PERMISSION_ALL.length) {
+    return t("TXT_CODE_INSTANCE_PERMISSION_FULL");
+  }
+  if (permissions.length === 0) {
+    return t("TXT_CODE_INSTANCE_PERMISSION_VIEW_ONLY");
+  }
+  return `${permissions.length} / ${INSTANCE_PERMISSION_ALL.length}`;
+};
+
+const openPermissionEditor = (item: UserInstance) => {
+  editingInstance.value = item;
+  permissionEditorOpen.value = true;
+};
+
+const saveInstancePermissions = async (permissions: InstancePermission[]) => {
+  if (!editingInstance.value) return;
+  const target = editingInstance.value;
+  dataSource.value = dataSource.value.map((item) =>
+    item.daemonId === target.daemonId && item.instanceUuid === target.instanceUuid
+      ? { ...item, permissions: [...permissions] }
+      : item
+  );
+  await saveData();
+};
+
 const saveData = async () => {
   try {
     await updateUserInstance().execute({
@@ -105,7 +140,10 @@ async function refreshTableData() {
     if (!rawUserInfo) {
       return;
     }
-    dataSource.value = [...rawUserInfo.instances];
+    dataSource.value = rawUserInfo.instances.map((instance) => ({
+      ...instance,
+      permissions: normalizeInstancePermissions(instance.permissions)
+    }));
   } finally {
     isLoading.value = false;
   }
@@ -138,7 +176,7 @@ onMounted(() => {
 
     <section class="ag-list-surface">
       <div v-if="dataSource.length === 0" class="ag-empty-state">
-        <p class="ag-empty-text">{{ t("TXT_CODE_3171077e") || "No assigned instances yet" }}</p>
+        <p class="ag-empty-text">{{ t("TXT_CODE_USER_NO_ASSIGNED_INSTANCES") }}</p>
         <a-button type="primary" @click="assignApp">
           {{ t("TXT_CODE_9393b484") }}
         </a-button>
@@ -150,6 +188,7 @@ onMounted(() => {
           <span class="ag-col-node">{{ t("TXT_CODE_b26a0528") }}</span>
           <span class="ag-col-status">{{ t("TXT_CODE_3d602459") }}</span>
           <span class="ag-col-time">{{ t("TXT_CODE_fa920c0") }}</span>
+          <span class="ag-col-permission">{{ t("TXT_CODE_511aea70") }}</span>
           <span class="ag-col-ops">{{ t("TXT_CODE_fe731dfc") }}</span>
         </div>
 
@@ -181,7 +220,18 @@ onMounted(() => {
             {{ formatEndTime(record.endTime) }}
           </div>
 
+          <div class="ag-col-permission">
+            <span class="ag-permission-summary">{{ permissionSummary(record) }}</span>
+          </div>
+
           <div class="ag-col-ops">
+            <button
+              type="button"
+              class="ag-row-permission-btn"
+              @click="openPermissionEditor(record)"
+            >
+              {{ t("TXT_CODE_16853efe") }}
+            </button>
             <a-popconfirm :title="t('TXT_CODE_71155575')" @confirm="handleDelete(record)">
               <button type="button" class="ag-row-danger-btn">
                 {{ t("TXT_CODE_ecbd7449") }}
@@ -191,6 +241,13 @@ onMounted(() => {
         </div>
       </template>
     </section>
+
+    <InstancePermissionEditor
+      v-model:open="permissionEditorOpen"
+      :permissions="editingInstance?.permissions"
+      :title="editingInstance?.nickname"
+      @save="saveInstancePermissions"
+    />
   </div>
 </template>
 
@@ -271,7 +328,7 @@ onMounted(() => {
 .ag-list-head,
 .ag-list-row {
   display: grid;
-  grid-template-columns: minmax(180px, 1.5fr) minmax(180px, 1.3fr) 120px 175px 100px;
+  grid-template-columns: minmax(180px, 1.5fr) minmax(180px, 1.3fr) 120px 175px 115px 170px;
   align-items: center;
   gap: 14px;
   padding: 0 24px;
@@ -374,7 +431,38 @@ onMounted(() => {
 
 .ag-col-ops {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+.ag-col-permission {
+  display: flex;
+  align-items: center;
+}
+
+.ag-permission-summary {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.ag-row-permission-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-soft);
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
 }
 
 .ag-row-danger-btn {
@@ -408,7 +496,8 @@ onMounted(() => {
 
   .ag-col-node,
   .ag-col-status,
-  .ag-col-time {
+  .ag-col-time,
+  .ag-col-permission {
     display: none;
   }
 }

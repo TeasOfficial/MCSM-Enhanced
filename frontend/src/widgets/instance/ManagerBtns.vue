@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAppRouters } from "@/hooks/useAppRouters";
+import { useInstancePermission } from "@/hooks/useInstancePermission";
 import {
   TYPE_MINECRAFT_JAVA,
   TYPE_MINECRAFT_MCDR,
@@ -52,6 +53,7 @@ const props = defineProps<{
 }>();
 
 const { isAdmin, state } = useAppStateStore();
+const { hasPermission: hasInstancePermission } = useInstancePermission();
 
 const { getMetaOrRouteValue } = useLayoutCardTools(props.card);
 
@@ -71,6 +73,11 @@ const foldersLoaded = ref(false);
 
 const loadFolders = async () => {
   if (!instanceId || !daemonId) return;
+  if (!hasInstancePermission("mods", daemonId, instanceId)) {
+    folders.value = [];
+    foldersLoaded.value = true;
+    return;
+  }
   try {
     const { execute } = modListApi();
     const res = await execute({
@@ -125,7 +132,8 @@ const btns = computed(() => {
         return (
           !isGlobalTerminal.value &&
           !!serverConfigFiles.value &&
-          serverConfigFiles.value?.length > 0
+          serverConfigFiles.value?.length > 0 &&
+          hasInstancePermission("config", daemonId, instanceId)
         );
       },
       click: (): void => {
@@ -143,7 +151,9 @@ const btns = computed(() => {
       click: () => {
         toPage({ path: "/instances/terminal/files" });
       },
-      condition: () => state.settings.canFileManager || isAdmin.value
+      condition: () =>
+        (state.settings.canFileManager || isAdmin.value) &&
+        hasInstancePermission("files", daemonId, instanceId)
     },
     {
       title: t("TXT_CODE_MOD_MANAGER"),
@@ -159,7 +169,9 @@ const btns = computed(() => {
           type.startsWith("minecraft/bedrock") ||
           type === TYPE_MINECRAFT_MCDR;
         if (!isMC) return false;
-        const hasPermission = state.settings.canFileManager || isAdmin.value;
+        const hasPermission =
+          (state.settings.canFileManager || isAdmin.value) &&
+          hasInstancePermission("mods", daemonId, instanceId);
         if (!hasPermission) return false;
         if (!foldersLoaded.value) return false;
         return folders.value && folders.value.length > 0;
@@ -173,9 +185,10 @@ const btns = computed(() => {
         javaManagerDialog.value?.openDialog();
       },
       condition: () =>
-        (instanceInfo.value?.config.type.includes(TYPE_MINECRAFT_JAVA) &&
+        ((instanceInfo.value?.config.type.includes(TYPE_MINECRAFT_JAVA) &&
           instanceInfo.value?.config.processType === "general") ??
-        false
+          false) &&
+        hasInstancePermission("config", daemonId, instanceId)
     },
     {
       title: t("TXT_CODE_656a85d8"),
@@ -184,13 +197,15 @@ const btns = computed(() => {
         rconSettingsDialog.value?.openDialog();
       },
       condition: () =>
-        instanceInfo.value?.config.type.includes(TYPE_STEAM_SERVER_UNIVERSAL) ?? false
+        (instanceInfo.value?.config.type.includes(TYPE_STEAM_SERVER_UNIVERSAL) ?? false) &&
+        hasInstancePermission("config", daemonId, instanceId)
     },
 
     {
       title: t("TXT_CODE_b7d026f8"),
       icon: FieldTimeOutlined,
-      condition: () => !isGlobalTerminal.value,
+      condition: () =>
+        !isGlobalTerminal.value && hasInstancePermission("schedule", daemonId, instanceId),
       click: () => {
         toPage({
           path: "/instances/schedule",
@@ -204,6 +219,7 @@ const btns = computed(() => {
     {
       title: t("TXT_CODE_d341127b"),
       icon: DashboardOutlined,
+      condition: () => hasInstancePermission("config", daemonId, instanceId),
       click: () => {
         eventConfigDialog.value?.openDialog();
       }
@@ -211,6 +227,7 @@ const btns = computed(() => {
     {
       title: t("TXT_CODE_d23631cb"),
       icon: CodeOutlined,
+      condition: () => hasInstancePermission("config", daemonId, instanceId),
       click: () => {
         terminalConfigDialog.value?.openDialog();
       }
@@ -230,9 +247,10 @@ const btns = computed(() => {
         mcSettingsDialog.value?.openDialog();
       },
       condition: () =>
-        (instanceInfo.value?.config.type.includes(TYPE_MINECRAFT_JAVA) ||
+        ((instanceInfo.value?.config.type.includes(TYPE_MINECRAFT_JAVA) ||
           instanceInfo.value?.config.type === TYPE_MINECRAFT_MCDR) ??
-        false
+          false) &&
+        hasInstancePermission("config", daemonId, instanceId)
     },
     {
       title: t("TXT_CODE_4f34fc28"),
@@ -240,7 +258,8 @@ const btns = computed(() => {
       condition: () =>
         !isAdmin.value &&
         instanceInfo.value?.config.processType === "docker" &&
-        !!state.settings?.allowChangeCmd,
+        !!state.settings?.allowChangeCmd &&
+        hasInstancePermission("config", daemonId, instanceId),
       click: () => {
         instanceFundamentalDetailDialog.value?.openDialog();
       }

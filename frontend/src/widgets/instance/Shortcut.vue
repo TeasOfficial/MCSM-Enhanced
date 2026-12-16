@@ -3,6 +3,7 @@ import AgPopover from "@/components/AgPopover.vue";
 import Sparkline from "@/components/Sparkline.vue";
 import { openInstanceTagsEditor, useDeleteInstanceDialog } from "@/components/fc/index";
 import { useAppRouters } from "@/hooks/useAppRouters";
+import { useInstancePermission } from "@/hooks/useInstancePermission";
 import { useLayoutCardTools } from "@/hooks/useCardTools";
 import { useInstanceInfo, verifyEULA } from "@/hooks/useInstance";
 import { t } from "@/lang/i18n";
@@ -14,6 +15,7 @@ import {
   updateInstance
 } from "@/services/apis/instance";
 import { useLayoutContainerStore } from "@/stores/useLayoutContainerStore";
+import { useAppStateStore } from "@/stores/useAppStateStore";
 import { arrayFilter } from "@/tools/array";
 import { reportErrorMsg } from "@/tools/validator";
 import type { InstanceDetail, LayoutCard } from "@/types/index";
@@ -31,6 +33,8 @@ const props = defineProps<{
 const emits = defineEmits(["refreshList"]);
 
 const { containerState } = useLayoutContainerStore();
+const { isAdmin } = useAppStateStore();
+const { hasPermission: hasInstancePermission } = useInstancePermission();
 const { getMetaOrRouteValue } = useLayoutCardTools(props.card);
 const { toPage } = useAppRouters();
 const instanceId = props.targetInstanceInfo?.instanceUuid || getMetaOrRouteValue("instanceId");
@@ -202,11 +206,23 @@ const execInstanceAction = async (actName: "start" | "stop" | "restart" | "kill"
   }
 };
 
-const handleOpenTerminal = (event: MouseEvent) => {
+const workspacePath = computed(() => {
+  if (hasInstancePermission("terminal", daemonId, instanceId)) return "/instances/terminal";
+  if (hasInstancePermission("files", daemonId, instanceId)) return "/instances/terminal/files";
+  if (hasInstancePermission("config", daemonId, instanceId)) {
+    return "/instances/terminal/serverConfig";
+  }
+  if (hasInstancePermission("schedule", daemonId, instanceId)) return "/instances/schedule";
+  if (hasInstancePermission("mods", daemonId, instanceId)) return "/instances/terminal/mods";
+  return "";
+});
+
+const handleOpenWorkspace = (event: MouseEvent) => {
   if (containerState.isDesignMode) return;
   event.stopPropagation();
+  if (!workspacePath.value) return;
   toPage({
-    path: "/instances/terminal",
+    path: workspacePath.value,
     query: {
       daemonId,
       instanceId
@@ -255,7 +271,7 @@ const moreOperations = computed(() =>
       loading: updateLoading.value,
       disabled: containerState.isDesignMode,
       danger: false,
-      condition: () => isStopped.value
+      condition: () => isStopped.value && hasInstancePermission("update", daemonId, instanceId)
     },
     {
       key: "kill",
@@ -272,7 +288,7 @@ const moreOperations = computed(() =>
       loading: killLoading.value,
       disabled: containerState.isDesignMode,
       danger: true,
-      condition: () => !isStopped.value
+      condition: () => !isStopped.value && hasInstancePermission("kill", daemonId, instanceId)
     },
     {
       key: "tags",
@@ -286,7 +302,8 @@ const moreOperations = computed(() =>
       },
       loading: false,
       danger: false,
-      disabled: containerState.isDesignMode
+      disabled: containerState.isDesignMode,
+      condition: () => isAdmin.value
     },
     {
       key: "delete",
@@ -302,7 +319,8 @@ const moreOperations = computed(() =>
       },
       loading: false,
       danger: true,
-      disabled: containerState.isDesignMode
+      disabled: containerState.isDesignMode,
+      condition: () => isAdmin.value
     }
   ])
 );
@@ -372,15 +390,27 @@ const runMoreOp = (op: (typeof moreOperations.value)[number], close: () => void)
       <button
         type="button"
         class="ag-launch"
-        :disabled="containerState.isDesignMode"
-        @click="handleOpenTerminal"
+        :disabled="containerState.isDesignMode || !workspacePath"
+        @click="handleOpenWorkspace"
       >
-        {{ t("TXT_CODE_ag.openTerminal") }} →
+        {{
+          workspacePath
+            ? t("TXT_CODE_INSTANCE_OPEN_WORKSPACE")
+            : t("TXT_CODE_INSTANCE_PERMISSION_VIEW_ONLY")
+        }}
+        →
       </button>
 
       <div class="ag-mini-acts">
-        <template v-if="isRunning">
+        <template
+          v-if="
+            isRunning &&
+              (hasInstancePermission('restart', daemonId, instanceId) ||
+                hasInstancePermission('stop', daemonId, instanceId))
+          "
+        >
           <button
+            v-if="hasInstancePermission('restart', daemonId, instanceId)"
             type="button"
             class="ag-circle-btn"
             :title="t('TXT_CODE_47dcfa5')"
@@ -401,6 +431,7 @@ const runMoreOp = (op: (typeof moreOperations.value)[number], close: () => void)
           </button>
 
           <button
+            v-if="hasInstancePermission('stop', daemonId, instanceId)"
             type="button"
             class="ag-circle-btn danger"
             :title="t('TXT_CODE_b1dedda3')"
@@ -415,7 +446,7 @@ const runMoreOp = (op: (typeof moreOperations.value)[number], close: () => void)
           </button>
         </template>
 
-        <template v-else-if="isStopped">
+        <template v-else-if="isStopped && hasInstancePermission('start', daemonId, instanceId)">
           <button
             type="button"
             class="ag-circle-btn"

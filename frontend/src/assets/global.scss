@@ -360,6 +360,17 @@ html {
     max-width: var(--app-max-width);
     margin-left: auto;
     margin-right: auto;
+
+    &.is-console-workspace {
+      max-width: 100%;
+      padding-bottom: 12px;
+    }
+  }
+}
+
+html.ag-terminal-fullscreen {
+  .main-content {
+    z-index: 1040;
   }
 }
 

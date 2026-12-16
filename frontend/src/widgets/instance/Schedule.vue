@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useAppRouters } from "@/hooks/useAppRouters";
 import { useLayoutCardTools } from "@/hooks/useCardTools";
 import { useSchedule } from "@/hooks/useSchedule";
 import { t as $t, t } from "@/lang/i18n";
@@ -17,7 +16,6 @@ const props = defineProps<{
 const { getMetaOrRouteValue } = useLayoutCardTools(props.card);
 const instanceId = getMetaOrRouteValue("instanceId");
 const daemonId = getMetaOrRouteValue("daemonId");
-const { toPage } = useAppRouters();
 const newScheduleDialog = ref<InstanceType<typeof NewSchedule>>();
 const { getScheduleList, schedules, scheduleListLoading, deleteSchedule } = useSchedule(
   String(instanceId),
@@ -69,16 +67,6 @@ const refresh = async () => {
   message.success(t("TXT_CODE_fbde647e"));
 };
 
-const toConsole = () => {
-  toPage({
-    path: "/instances/terminal",
-    query: {
-      daemonId,
-      instanceId
-    }
-  });
-};
-
 onMounted(async () => {
   getScheduleList();
 });
@@ -86,13 +74,6 @@ onMounted(async () => {
 
 <template>
   <div class="ag-schedule-page">
-    <div class="ag-step-nav">
-      <button type="button" class="ag-back-pill" @click="toConsole">
-        <span>←</span>
-        <span>{{ t("TXT_CODE_c14b2ea3") }}</span>
-      </button>
-    </div>
-
     <section class="ag-page-hero">
       <div class="ag-title-row">
         <h1 class="ag-page-title">{{ card.title }}</h1>
@@ -111,7 +92,7 @@ onMounted(async () => {
 
     <section class="ag-list-surface" :class="{ 'is-loading': scheduleListLoading }">
       <div v-if="scheduleItems.length === 0" class="ag-empty-state">
-        <p class="ag-empty-text">{{ t("TXT_CODE_7356e569") }}</p>
+        <p class="ag-empty-text">{{ t("TXT_CODE_NO_SCHEDULES") }}</p>
         <a-button type="primary" @click="newScheduleDialog?.openDialog()">
           {{ t("TXT_CODE_1644b775") }}
         </a-button>
@@ -184,33 +165,6 @@ onMounted(async () => {
   padding-top: 6px;
   padding-bottom: 40px;
   text-align: left;
-}
-
-.ag-step-nav {
-  margin-bottom: 12px;
-}
-
-.ag-back-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-2);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover {
-    border-color: var(--border-hover);
-    color: var(--text);
-    background: var(--surface-solid);
-  }
 }
 
 .ag-page-hero {

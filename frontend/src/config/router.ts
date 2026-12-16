@@ -1,6 +1,11 @@
 import { $t as t } from "@/lang/i18n";
 import { useAppStateStore } from "@/stores/useAppStateStore";
 import { useLayoutContainerStore } from "@/stores/useLayoutContainerStore";
+import {
+  getFirstAllowedInstancePath,
+  getInstancePermissionsForTarget,
+  getRequiredInstancePermission
+} from "@/tools/instancePermission";
 import type { LoginUserInfo } from "@/types/user";
 import InstallPage from "@/views/Install.vue";
 import LayoutContainer from "@/views/LayoutContainer.vue";
@@ -448,6 +453,26 @@ router.beforeEach(async (to, from, next) => {
 
   if (toPagePermission > userPermission && userPermission !== ROLE.ADMIN) {
     return next("/customer");
+  }
+
+  const requiredInstancePermission = getRequiredInstancePermission(toRoutePath);
+  const daemonId = String(to.query.daemonId || "");
+  const instanceId = String(to.query.instanceId || "");
+  if (
+    requiredInstancePermission &&
+    !isAdmin.value &&
+    daemonId &&
+    instanceId &&
+    !getInstancePermissionsForTarget(state.userInfo?.instances, daemonId, instanceId).includes(
+      requiredInstancePermission
+    )
+  ) {
+    return next({
+      path: getFirstAllowedInstancePath(
+        getInstancePermissionsForTarget(state.userInfo?.instances, daemonId, instanceId)
+      ),
+      query: to.query
+    });
   }
 
   if (toPagePermission <= userPermission) {
